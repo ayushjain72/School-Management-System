@@ -37,10 +37,10 @@
       <div class="modal">
         <h3>{{ editId ? 'Teacher बदलें' : 'नया Teacher' }}</h3>
         <div class="grid">
-          <div><label>नाम *</label><input [(ngModel)]="form.name" /></div>
+          <div><label>नाम *</label><input [(ngModel)]="form.name" [class.invalid]="errors.name" />@if (errors.name) { <small class="ferr">{{ errors.name }}</small> }</div>
           <div><label>Subject</label><input [(ngModel)]="form.subject" /></div>
-          <div><label>Email</label><input type="email" [(ngModel)]="form.email" /></div>
-          <div><label>Phone</label><input [(ngModel)]="form.phone" /></div>
+          <div><label>Email</label><input type="email" [(ngModel)]="form.email" [class.invalid]="errors.email" />@if (errors.email) { <small class="ferr">{{ errors.email }}</small> }</div>
+          <div><label>Phone</label><input [(ngModel)]="form.phone" maxlength="10" placeholder="10 अंक" [class.invalid]="errors.phone" />@if (errors.phone) { <small class="ferr">{{ errors.phone }}</small> }</div>
           <div><label>Qualification</label><input [(ngModel)]="form.qualification" /></div>
           <div><label>Joining की तारीख</label><input type="date" [(ngModel)]="form.joining_date" /></div>
         </div>

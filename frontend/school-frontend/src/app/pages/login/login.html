@@ -4,10 +4,12 @@
     <p class="sub">Admin Login</p>
 
     <label>Email</label>
-    <input type="email" [(ngModel)]="email" placeholder="admin@school.com" />
+    <input type="email" [(ngModel)]="email" placeholder="admin@school.com" [class.invalid]="errors.email" />
+    @if (errors.email) { <small class="ferr">{{ errors.email }}</small> }
 
     <label>Password</label>
-    <input type="password" [(ngModel)]="password" placeholder="••••••••" (keyup.enter)="onLogin()" />
+    <input type="password" [(ngModel)]="password" placeholder="••••••••" (keyup.enter)="onLogin()" [class.invalid]="errors.password" />
+    @if (errors.password) { <small class="ferr">{{ errors.password }}</small> }
 
     @if (error) {
       <div class="error">{{ error }}</div>

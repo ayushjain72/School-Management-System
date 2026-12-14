@@ -5,3 +5,6 @@ body { margin: 0; font-family: "Segoe UI", "Nirmala UI", system-ui, sans-serif; 
   .receipt { position: absolute; left: 0; top: 0; width: 100%; }
   .receipt .noprint { display: none; }
 }
+
+.ferr { display: block; color: #b91c1c; font-size: 12px; margin-top: 3px; }
+.invalid { border-color: #dc2626 !important; }

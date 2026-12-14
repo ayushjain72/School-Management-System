@@ -15,6 +15,7 @@ export class Teachers implements OnInit {
   editId: number | null = null;
   error = '';
   form: any = this.emptyForm();
+  errors: any = {};
 
   constructor(private api: ApiService, private cdr: ChangeDetectorRef) {}
 
@@ -37,6 +38,7 @@ export class Teachers implements OnInit {
     this.editId = null;
     this.form = this.emptyForm();
     this.error = '';
+    this.errors = {};
     this.showForm = true;
   }
 
@@ -44,11 +46,25 @@ export class Teachers implements OnInit {
     this.editId = t.id;
     this.form = { ...t };
     this.error = '';
+    this.errors = {};
     this.showForm = true;
+  }
+
+  validate(): boolean {
+    const f = this.form;
+    const e: any = {};
+    const name = String(f.name ?? '').trim();
+    if (!name) e.name = 'नाम ज़रूरी है';
+    else if (name.length < 2) e.name = 'नाम कम से कम 2 अक्षर का हो';
+    if (f.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(f.email).trim())) e.email = 'Email सही नहीं है';
+    if (f.phone && !/^\d{10}$/.test(String(f.phone).trim())) e.phone = 'Phone 10 अंकों का होना चाहिए';
+    this.errors = e;
+    return Object.keys(e).length === 0;
   }
 
   save() {
     this.error = '';
+    if (!this.validate()) return;
     const req = this.editId
       ? this.api.put(`/teachers/${this.editId}`, this.form)
       : this.api.post('/teachers', this.form);

@@ -36,9 +36,9 @@
       <div class="modal">
         <h3>{{ editId ? 'Student बदलें' : 'नया Student' }}</h3>
         <div class="grid">
-          <div><label>Roll No *</label><input [(ngModel)]="form.roll_no" /></div>
-          <div><label>नाम *</label><input [(ngModel)]="form.name" /></div>
-          <div><label>Class *</label><input [(ngModel)]="form.class" /></div>
+          <div><label>Roll No *</label><input [(ngModel)]="form.roll_no" [class.invalid]="errors.roll_no" />@if (errors.roll_no) { <small class="ferr">{{ errors.roll_no }}</small> }</div>
+          <div><label>नाम *</label><input [(ngModel)]="form.name" [class.invalid]="errors.name" />@if (errors.name) { <small class="ferr">{{ errors.name }}</small> }</div>
+          <div><label>Class *</label><input [(ngModel)]="form.class" [class.invalid]="errors.class" />@if (errors.class) { <small class="ferr">{{ errors.class }}</small> }</div>
           <div><label>Section</label><input [(ngModel)]="form.section" /></div>
           <div>
             <label>Gender</label>
@@ -46,8 +46,8 @@
               <option>Male</option><option>Female</option><option>Other</option>
             </select>
           </div>
-          <div><label>जन्म तिथि</label><input type="date" [(ngModel)]="form.dob" /></div>
-          <div><label>Phone</label><input [(ngModel)]="form.phone" /></div>
+          <div><label>जन्म तिथि</label><input type="date" [(ngModel)]="form.dob" [max]="today" [class.invalid]="errors.dob" />@if (errors.dob) { <small class="ferr">{{ errors.dob }}</small> }</div>
+          <div><label>Phone</label><input [(ngModel)]="form.phone" maxlength="10" placeholder="10 अंक" [class.invalid]="errors.phone" />@if (errors.phone) { <small class="ferr">{{ errors.phone }}</small> }</div>
           <div><label>Guardian</label><input [(ngModel)]="form.guardian_name" /></div>
         </div>
         <label>पता</label>

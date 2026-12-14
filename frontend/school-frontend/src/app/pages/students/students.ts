@@ -2,6 +2,8 @@ import { ChangeDetectorRef, Component, OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ApiService } from '../../services/api';
 
+const TODAY = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+
 @Component({
   selector: 'app-students',
   imports: [FormsModule],
@@ -15,6 +17,8 @@ export class Students implements OnInit {
   editId: number | null = null;
   error = '';
   form: any = this.emptyForm();
+  errors: any = {};
+  today = TODAY;
 
   constructor(private api: ApiService, private cdr: ChangeDetectorRef) {}
 
@@ -37,6 +41,7 @@ export class Students implements OnInit {
     this.editId = null;
     this.form = this.emptyForm();
     this.error = '';
+    this.errors = {};
     this.showForm = true;
   }
 
@@ -44,11 +49,28 @@ export class Students implements OnInit {
     this.editId = s.id;
     this.form = { ...s };
     this.error = '';
+    this.errors = {};
     this.showForm = true;
+  }
+
+  validate(): boolean {
+    const f = this.form;
+    const e: any = {};
+    if (!String(f.roll_no ?? '').trim()) e.roll_no = 'Roll no ज़रूरी है';
+    else if (String(f.roll_no).trim().length > 20) e.roll_no = '20 अक्षर से छोटा रखें';
+    const name = String(f.name ?? '').trim();
+    if (!name) e.name = 'नाम ज़रूरी है';
+    else if (name.length < 2) e.name = 'नाम कम से कम 2 अक्षर का हो';
+    if (!String(f.class ?? '').trim()) e.class = 'Class ज़रूरी है';
+    if (f.phone && !/^\d{10}$/.test(String(f.phone).trim())) e.phone = 'Phone 10 अंकों का होना चाहिए';
+    if (f.dob && f.dob > TODAY) e.dob = 'जन्म तिथि भविष्य की नहीं हो सकती';
+    this.errors = e;
+    return Object.keys(e).length === 0;
   }
 
   save() {
     this.error = '';
+    if (!this.validate()) return;
     const req = this.editId
       ? this.api.put(`/students/${this.editId}`, this.form)
       : this.api.post('/students', this.form);

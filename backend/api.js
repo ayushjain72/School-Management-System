@@ -12,11 +12,43 @@ const wrap = (fn) => async (req, res) => {
     if (e.code === 'ER_DUP_ENTRY') {
       return res.status(400).json({ message: 'यह entry पहले से मौजूद है (Roll no या email दोहराया गया)' });
     }
+    if (e.code === 'ER_NO_REFERENCED_ROW_2') {
+      return res.status(400).json({ message: 'Student नहीं मिला' });
+    }
     console.error(e);
     res.status(500).json({ message: e.message });
   }
 };
-const clean = (v) => (v === undefined || v === '' ? null : v);
+const clean = (v) => {
+  if (typeof v === 'string') v = v.trim();
+  return v === undefined || v === '' ? null : v;
+};
+
+/* ---------- Validation ---------- */
+const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const PHONE = /^\d{10}$/;
+const DATE = /^\d{4}-\d{2}-\d{2}$/;
+const todayStr = () => new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+const text = (v) => String(v ?? '').trim();
+
+function validateStudent(b) {
+  if (!text(b.roll_no) || !text(b.name) || !text(b.class)) return 'Roll no, नाम और class ज़रूरी हैं';
+  if (text(b.roll_no).length > 20) return 'Roll no 20 अक्षर से छोटा रखें';
+  if (text(b.name).length < 2 || text(b.name).length > 100) return 'नाम 2 से 100 अक्षर का होना चाहिए';
+  if (text(b.phone) && !PHONE.test(text(b.phone))) return 'Phone 10 अंकों का होना चाहिए';
+  if (text(b.dob) && (!DATE.test(b.dob) || b.dob > todayStr())) return 'जन्म तिथि सही नहीं है (भविष्य की नहीं हो सकती)';
+  if (text(b.gender) && !['Male', 'Female', 'Other'].includes(b.gender)) return 'Gender सही नहीं है';
+  return null;
+}
+
+function validateTeacher(b) {
+  if (!text(b.name)) return 'नाम ज़रूरी है';
+  if (text(b.name).length < 2 || text(b.name).length > 100) return 'नाम 2 से 100 अक्षर का होना चाहिए';
+  if (text(b.email) && !EMAIL.test(text(b.email))) return 'Email सही नहीं है';
+  if (text(b.phone) && !PHONE.test(text(b.phone))) return 'Phone 10 अंकों का होना चाहिए';
+  if (text(b.joining_date) && !DATE.test(b.joining_date)) return 'Joining की तारीख सही नहीं है';
+  return null;
+}
 
 /* ---------- बिना login वाले routes ---------- */
 router.get('/health', wrap(async (req, res) => {
@@ -27,6 +59,7 @@ router.get('/health', wrap(async (req, res) => {
 router.post('/auth/login', wrap(async (req, res) => {
   const { email, password } = req.body;
   if (!email || !password) return res.status(400).json({ message: 'Email और password ज़रूरी हैं' });
+  if (!EMAIL.test(String(email).trim())) return res.status(400).json({ message: 'Email सही नहीं है' });
   const [rows] = await db.query('SELECT * FROM admins WHERE email = ?', [email]);
   const admin = rows[0];
   if (!admin || !(await bcrypt.compare(password, admin.password))) {
@@ -48,7 +81,7 @@ router.use((req, res, next) => {
 });
 
 /* ---------- Students और Teachers: एक ही CRUD ढाँचा ---------- */
-function crud(table, fields, searchCols, required) {
+function crud(table, fields, searchCols, validate) {
   const r = express.Router();
   const cols = fields.map((f) => `\`${f}\``).join(', ');
 
@@ -60,9 +93,8 @@ function crud(table, fields, searchCols, required) {
   }));
 
   r.post('/', wrap(async (req, res) => {
-    for (const f of required) {
-      if (!req.body[f]) return res.status(400).json({ message: 'जिन खानों पर * है, वे भरना ज़रूरी है' });
-    }
+    const msg = validate(req.body);
+    if (msg) return res.status(400).json({ message: msg });
     const [x] = await db.query(
       `INSERT INTO ${table} (${cols}) VALUES (${fields.map(() => '?').join(', ')})`,
       fields.map((f) => clean(req.body[f]))
@@ -71,9 +103,8 @@ function crud(table, fields, searchCols, required) {
   }));
 
   r.put('/:id', wrap(async (req, res) => {
-    for (const f of required) {
-      if (!req.body[f]) return res.status(400).json({ message: 'जिन खानों पर * है, वे भरना ज़रूरी है' });
-    }
+    const msg = validate(req.body);
+    if (msg) return res.status(400).json({ message: msg });
     await db.query(
       `UPDATE ${table} SET ${fields.map((f) => `\`${f}\` = ?`).join(', ')} WHERE id = ?`,
       [...fields.map((f) => clean(req.body[f])), req.params.id]
@@ -93,14 +124,14 @@ router.use('/students', crud(
   'students',
   ['roll_no', 'name', 'class', 'section', 'gender', 'dob', 'phone', 'guardian_name', 'address'],
   ['name', 'roll_no', 'class'],
-  ['roll_no', 'name', 'class']
+  validateStudent
 ));
 
 router.use('/teachers', crud(
   'teachers',
   ['name', 'email', 'phone', 'subject', 'qualification', 'joining_date'],
   ['name', 'email', 'subject'],
-  ['name']
+  validateTeacher
 ));
 
 /* ---------- Attendance ---------- */
@@ -122,8 +153,12 @@ router.get('/attendance', wrap(async (req, res) => {
 // attendance सेव करना (उसी दिन दोबारा सेव करने पर अपडेट हो जाती है)
 router.post('/attendance', wrap(async (req, res) => {
   const { date, records } = req.body;
-  if (!date || !Array.isArray(records) || records.length === 0) {
-    return res.status(400).json({ message: 'तारीख और कम से कम एक student चाहिए' });
+  if (!date || !DATE.test(date) || !Array.isArray(records) || records.length === 0) {
+    return res.status(400).json({ message: 'सही तारीख और कम से कम एक student चाहिए' });
+  }
+  if (date > todayStr()) return res.status(400).json({ message: 'भविष्य की तारीख की attendance नहीं लग सकती' });
+  if (records.some((r) => !r.student_id || !['Present', 'Absent', 'Late'].includes(r.status))) {
+    return res.status(400).json({ message: 'Attendance का status सही नहीं है' });
   }
   const values = records.map((r) => [r.student_id, date, r.status]);
   await db.query(
@@ -179,12 +214,15 @@ router.get('/fees/:id', wrap(async (req, res) => {
 
 router.post('/fees', wrap(async (req, res) => {
   const { student_id, title, amount, due_date } = req.body;
-  if (!student_id || !title || !(Number(amount) > 0)) {
+  if (!student_id || !text(title) || !(Number(amount) > 0)) {
     return res.status(400).json({ message: 'Student, fee का नाम और सही रकम ज़रूरी है' });
   }
+  if (text(title).length > 100) return res.status(400).json({ message: 'Fee का नाम 100 अक्षर से छोटा रखें' });
+  if (Number(amount) > 10000000) return res.status(400).json({ message: 'रकम बहुत बड़ी है' });
+  if (text(due_date) && !DATE.test(due_date)) return res.status(400).json({ message: 'आख़िरी तारीख सही नहीं है' });
   const [x] = await db.query(
     'INSERT INTO fees (student_id, title, amount, due_date) VALUES (?, ?, ?, ?)',
-    [student_id, title, amount, clean(due_date)]
+    [student_id, text(title), amount, clean(due_date)]
   );
   res.status(201).json({ id: x.insertId });
 }));
@@ -195,6 +233,9 @@ router.post('/fees/:id/pay', wrap(async (req, res) => {
   const [rows] = await db.query('SELECT amount, paid_amount FROM fees WHERE id = ?', [req.params.id]);
   if (!rows[0]) return res.status(404).json({ message: 'Fee record नहीं मिला' });
   const total = Number(rows[0].amount);
+  const balance = total - Number(rows[0].paid_amount);
+  if (balance <= 0) return res.status(400).json({ message: 'यह fee पहले ही पूरी जमा हो चुकी है' });
+  if (pay > balance + 0.001) return res.status(400).json({ message: `रकम बाकी राशि (₹${balance}) से ज़्यादा नहीं हो सकती` });
   const newPaid = Math.min(total, Number(rows[0].paid_amount) + pay);
   const status = newPaid >= total ? 'Paid' : 'Partial';
   await db.query(

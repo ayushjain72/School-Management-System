@@ -47,15 +47,18 @@
       <div class="modal">
         <h3>नई Fee</h3>
         <label>Student *</label>
-        <select [(ngModel)]="form.student_id">
+        <select [(ngModel)]="form.student_id" [class.invalid]="errors.student_id">
           @for (s of students; track s.id) {
             <option [ngValue]="s.id">{{ s.roll_no }} - {{ s.name }} ({{ s.class }})</option>
           }
         </select>
+        @if (errors.student_id) { <small class="ferr">{{ errors.student_id }}</small> }
         <label>Fee का नाम * (जैसे Tuition Fee)</label>
-        <input [(ngModel)]="form.title" />
+        <input [(ngModel)]="form.title" [class.invalid]="errors.title" />
+        @if (errors.title) { <small class="ferr">{{ errors.title }}</small> }
         <label>रकम (₹) *</label>
-        <input type="number" [(ngModel)]="form.amount" />
+        <input type="number" min="1" [(ngModel)]="form.amount" [class.invalid]="errors.amount" />
+        @if (errors.amount) { <small class="ferr">{{ errors.amount }}</small> }
         <label>आख़िरी तारीख</label>
         <input type="date" [(ngModel)]="form.due_date" />
         @if (error) { <div class="error">{{ error }}</div> }
@@ -73,7 +76,8 @@
         <h3>{{ current.name }} - {{ current.title }}</h3>
         <p>बाकी रकम: <b>{{ money(balance(current)) }}</b></p>
         <label>अभी जमा रकम (₹)</label>
-        <input type="number" [(ngModel)]="form.amount" />
+        <input type="number" min="1" [max]="balance(current)" [(ngModel)]="form.amount" [class.invalid]="errors.amount" />
+        @if (errors.amount) { <small class="ferr">{{ errors.amount }}</small> }
         @if (error) { <div class="error">{{ error }}</div> }
         <div class="actions">
           <button (click)="close()">रद्द करें</button>
