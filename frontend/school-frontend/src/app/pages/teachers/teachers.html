@@ -1,0 +1,57 @@
+<div class="page">
+  <div class="head">
+    <h2>Teachers</h2>
+    <button class="primary" (click)="openAdd()">+ नया Teacher</button>
+  </div>
+
+  <input class="search" [(ngModel)]="search" (input)="load()" placeholder="नाम, email या subject से खोजें..." />
+
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr><th>नाम</th><th>Subject</th><th>Email</th><th>Phone</th><th>Qualification</th><th>Joining</th><th>Action</th></tr>
+      </thead>
+      <tbody>
+        @for (t of teachers; track t.id) {
+          <tr>
+            <td>{{ t.name }}</td>
+            <td>{{ t.subject }}</td>
+            <td>{{ t.email }}</td>
+            <td>{{ t.phone }}</td>
+            <td>{{ t.qualification }}</td>
+            <td>{{ t.joining_date }}</td>
+            <td>
+              <button class="edit" (click)="openEdit(t)">Edit</button>
+              <button class="del" (click)="remove(t)">Delete</button>
+            </td>
+          </tr>
+        } @empty {
+          <tr><td colspan="7" class="empty">कोई teacher नहीं मिला</td></tr>
+        }
+      </tbody>
+    </table>
+  </div>
+
+  @if (showForm) {
+    <div class="overlay">
+      <div class="modal">
+        <h3>{{ editId ? 'Teacher बदलें' : 'नया Teacher' }}</h3>
+        <div class="grid">
+          <div><label>नाम *</label><input [(ngModel)]="form.name" /></div>
+          <div><label>Subject</label><input [(ngModel)]="form.subject" /></div>
+          <div><label>Email</label><input type="email" [(ngModel)]="form.email" /></div>
+          <div><label>Phone</label><input [(ngModel)]="form.phone" /></div>
+          <div><label>Qualification</label><input [(ngModel)]="form.qualification" /></div>
+          <div><label>Joining की तारीख</label><input type="date" [(ngModel)]="form.joining_date" /></div>
+        </div>
+
+        @if (error) { <div class="error">{{ error }}</div> }
+
+        <div class="actions">
+          <button (click)="showForm = false">रद्द करें</button>
+          <button class="primary" (click)="save()">Save</button>
+        </div>
+      </div>
+    </div>
+  }
+</div>

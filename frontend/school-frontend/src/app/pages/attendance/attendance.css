@@ -1,0 +1,8 @@
+.tabs { display: flex; gap: 8px; margin-bottom: 16px; }
+.tabs .on { background: #4f46e5; color: #fff; border-color: #4f46e5; }
+.bar { display: flex; gap: 12px; align-items: flex-end; flex-wrap: wrap; margin-bottom: 16px; }
+.bar > div { min-width: 150px; }
+.bar input { padding: 9px 10px; border: 1px solid #d1d5db; border-radius: 8px; font-size: 14px; width: 100%; box-sizing: border-box; }
+.radios label { display: inline-block; margin: 0 14px 0 0; font-size: 14px; color: #1f2937; cursor: pointer; }
+.radios input { margin-right: 4px; }
+.msg { color: #059669; align-self: center; margin-right: 8px; }

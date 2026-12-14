@@ -1,0 +1,7 @@
+body { margin: 0; font-family: "Segoe UI", "Nirmala UI", system-ui, sans-serif; color: #1f2937; }
+@media print {
+  body * { visibility: hidden; }
+  .receipt, .receipt * { visibility: visible; }
+  .receipt { position: absolute; left: 0; top: 0; width: 100%; }
+  .receipt .noprint { display: none; }
+}

@@ -1,0 +1,6 @@
+.page { padding: 24px; }
+.page h2 { margin: 0 0 16px; }
+.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; }
+.card { background: #fff; padding: 20px; border-radius: 12px; border-top: 4px solid; box-shadow: 0 1px 4px rgba(0,0,0,.08); }
+.card p { margin: 0; color: #6b7280; }
+.card h1 { margin: 8px 0 0; }

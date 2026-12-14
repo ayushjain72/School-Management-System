@@ -1,0 +1,65 @@
+<div class="page">
+  <div class="head">
+    <h2>Students</h2>
+    <button class="primary" (click)="openAdd()">+ नया Student</button>
+  </div>
+
+  <input class="search" [(ngModel)]="search" (input)="load()" placeholder="नाम, roll no या class से खोजें..." />
+
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr><th>Roll No</th><th>नाम</th><th>Class</th><th>Phone</th><th>Guardian</th><th>Action</th></tr>
+      </thead>
+      <tbody>
+        @for (s of students; track s.id) {
+          <tr>
+            <td>{{ s.roll_no }}</td>
+            <td>{{ s.name }}</td>
+            <td>{{ s.class }} {{ s.section }}</td>
+            <td>{{ s.phone }}</td>
+            <td>{{ s.guardian_name }}</td>
+            <td>
+              <button class="edit" (click)="openEdit(s)">Edit</button>
+              <button class="del" (click)="remove(s)">Delete</button>
+            </td>
+          </tr>
+        } @empty {
+          <tr><td colspan="6" class="empty">कोई student नहीं मिला</td></tr>
+        }
+      </tbody>
+    </table>
+  </div>
+
+  @if (showForm) {
+    <div class="overlay">
+      <div class="modal">
+        <h3>{{ editId ? 'Student बदलें' : 'नया Student' }}</h3>
+        <div class="grid">
+          <div><label>Roll No *</label><input [(ngModel)]="form.roll_no" /></div>
+          <div><label>नाम *</label><input [(ngModel)]="form.name" /></div>
+          <div><label>Class *</label><input [(ngModel)]="form.class" /></div>
+          <div><label>Section</label><input [(ngModel)]="form.section" /></div>
+          <div>
+            <label>Gender</label>
+            <select [(ngModel)]="form.gender">
+              <option>Male</option><option>Female</option><option>Other</option>
+            </select>
+          </div>
+          <div><label>जन्म तिथि</label><input type="date" [(ngModel)]="form.dob" /></div>
+          <div><label>Phone</label><input [(ngModel)]="form.phone" /></div>
+          <div><label>Guardian</label><input [(ngModel)]="form.guardian_name" /></div>
+        </div>
+        <label>पता</label>
+        <input [(ngModel)]="form.address" />
+
+        @if (error) { <div class="error">{{ error }}</div> }
+
+        <div class="actions">
+          <button (click)="showForm = false">रद्द करें</button>
+          <button class="primary" (click)="save()">Save</button>
+        </div>
+      </div>
+    </div>
+  }
+</div>

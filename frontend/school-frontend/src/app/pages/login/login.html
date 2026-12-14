@@ -1,0 +1,20 @@
+<div class="login-page">
+  <div class="login-card">
+    <h2>School Management</h2>
+    <p class="sub">Admin Login</p>
+
+    <label>Email</label>
+    <input type="email" [(ngModel)]="email" placeholder="admin@school.com" />
+
+    <label>Password</label>
+    <input type="password" [(ngModel)]="password" placeholder="••••••••" (keyup.enter)="onLogin()" />
+
+    @if (error) {
+      <div class="error">{{ error }}</div>
+    }
+
+    <button (click)="onLogin()" [disabled]="loading">
+      {{ loading ? 'Login हो रहा है...' : 'Login' }}
+    </button>
+  </div>
+</div>

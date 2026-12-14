@@ -1,0 +1,11 @@
+<div class="page">
+  <h2>Dashboard</h2>
+  <section class="cards">
+    @for (c of cards; track c.title) {
+      <div class="card" [style.border-top-color]="c.color">
+        <p>{{ c.title }}</p>
+        <h1>{{ c.value }}</h1>
+      </div>
+    }
+  </section>
+</div>

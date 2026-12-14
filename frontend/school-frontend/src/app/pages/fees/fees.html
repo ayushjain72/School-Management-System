@@ -1,0 +1,109 @@
+<div class="page">
+  <div class="head">
+    <h2>Fees</h2>
+    <button class="primary" (click)="openAdd()">+ नई Fee</button>
+  </div>
+
+  <div class="bar">
+    <div>
+      <label>Status</label>
+      <select [(ngModel)]="status" (change)="load()">
+        <option value="">सभी</option><option>Pending</option><option>Partial</option><option>Paid</option>
+      </select>
+    </div>
+    <div><label>Student खोजें</label><input [(ngModel)]="search" (input)="load()" placeholder="नाम या Roll no" /></div>
+  </div>
+
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr><th>Student</th><th>Fee</th><th class="num">कुल</th><th class="num">जमा</th><th class="num">बाकी</th><th>Status</th><th>आख़िरी तारीख</th><th>Action</th></tr>
+      </thead>
+      <tbody>
+        @for (r of rows; track r.id) {
+          <tr>
+            <td>{{ r.name }} <small>({{ r.roll_no }}, {{ r.class }})</small></td>
+            <td>{{ r.title }}</td>
+            <td class="num">{{ money(r.amount) }}</td>
+            <td class="num">{{ money(r.paid_amount) }}</td>
+            <td class="num">{{ money(balance(r)) }}</td>
+            <td><span class="badge" [class]="'badge ' + r.status">{{ r.status }}</span></td>
+            <td>{{ r.due_date || '—' }}</td>
+            <td>
+              @if (r.status !== 'Paid') { <button class="edit" (click)="openPay(r)">जमा करें</button> }
+              <button (click)="openReceipt(r)">Receipt</button>
+              <button class="del" (click)="remove(r)">Delete</button>
+            </td>
+          </tr>
+        } @empty {
+          <tr><td colspan="8" class="empty">कोई fee record नहीं मिला</td></tr>
+        }
+      </tbody>
+    </table>
+  </div>
+
+  @if (modal === 'add') {
+    <div class="overlay">
+      <div class="modal">
+        <h3>नई Fee</h3>
+        <label>Student *</label>
+        <select [(ngModel)]="form.student_id">
+          @for (s of students; track s.id) {
+            <option [ngValue]="s.id">{{ s.roll_no }} - {{ s.name }} ({{ s.class }})</option>
+          }
+        </select>
+        <label>Fee का नाम * (जैसे Tuition Fee)</label>
+        <input [(ngModel)]="form.title" />
+        <label>रकम (₹) *</label>
+        <input type="number" [(ngModel)]="form.amount" />
+        <label>आख़िरी तारीख</label>
+        <input type="date" [(ngModel)]="form.due_date" />
+        @if (error) { <div class="error">{{ error }}</div> }
+        <div class="actions">
+          <button (click)="close()">रद्द करें</button>
+          <button class="primary" (click)="saveAdd()">Save</button>
+        </div>
+      </div>
+    </div>
+  }
+
+  @if (modal === 'pay') {
+    <div class="overlay">
+      <div class="modal">
+        <h3>{{ current.name }} - {{ current.title }}</h3>
+        <p>बाकी रकम: <b>{{ money(balance(current)) }}</b></p>
+        <label>अभी जमा रकम (₹)</label>
+        <input type="number" [(ngModel)]="form.amount" />
+        @if (error) { <div class="error">{{ error }}</div> }
+        <div class="actions">
+          <button (click)="close()">रद्द करें</button>
+          <button class="primary" (click)="savePay()">Payment दर्ज करें</button>
+        </div>
+      </div>
+    </div>
+  }
+
+  @if (modal === 'receipt') {
+    <div class="overlay">
+      <div class="modal receipt">
+        <h3 class="rt">Fee Receipt</h3>
+        <p class="rsub">Receipt no: {{ receiptNo(current.id) }}</p>
+        <dl>
+          <dt>Student</dt><dd>{{ current.name }}</dd>
+          <dt>Roll No / Class</dt><dd>{{ current.roll_no }} / {{ current.class }} {{ current.section }}</dd>
+          <dt>Guardian</dt><dd>{{ current.guardian_name || '—' }}</dd>
+          <dt>Fee</dt><dd>{{ current.title }}</dd>
+          <dt>कुल रकम</dt><dd>{{ money(current.amount) }}</dd>
+          <dt>जमा रकम</dt><dd>{{ money(current.paid_amount) }}</dd>
+          <dt>बाकी</dt><dd>{{ money(balance(current)) }}</dd>
+          <dt>Status</dt><dd>{{ current.status }}</dd>
+          <dt>आख़िरी भुगतान</dt><dd>{{ current.paid_date || '—' }}</dd>
+        </dl>
+        <div class="actions noprint">
+          <button (click)="close()">बंद करें</button>
+          <button class="primary" (click)="print()">Print करें</button>
+        </div>
+      </div>
+    </div>
+  }
+</div>
