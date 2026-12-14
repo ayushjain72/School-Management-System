@@ -3,7 +3,7 @@ import { HttpClient, HttpHeaders } from '@angular/common/http';
 
 @Injectable({ providedIn: 'root' })
 export class ApiService {
-  private base = 'http://localhost:5000/api';
+  private base = 'https://school-management-backend-e59g.onrender.com/api';
 
   constructor(private http: HttpClient) {}
 
