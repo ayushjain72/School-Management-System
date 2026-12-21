@@ -1,32 +1,63 @@
 <div class="page">
   <div class="head">
-    <h2>Teachers</h2>
-    <button class="primary" (click)="openAdd()">+ नया Teacher</button>
+    <h2>Teachers & Staff Management</h2>
+    <div class="head-actions">
+      <button (click)="openAdd('short')">+ Short Form</button>
+      <button class="primary" (click)="openAdd('broad')">+ Broad Employee Form</button>
+    </div>
   </div>
 
-  <input class="search" [(ngModel)]="search" (input)="load()" placeholder="नाम, email या subject से खोजें..." />
+  <div class="filters">
+    <input class="search" [(ngModel)]="search" (input)="load()" placeholder="नाम, ID, email, department या subject..." />
+    <select class="filter-select" [(ngModel)]="categoryFilter" (change)="load()">
+      <option value="">सभी Categories</option>
+      @for (c of categories; track c) { <option [value]="c">{{ c }}</option> }
+    </select>
+    <select class="filter-select" [(ngModel)]="statusFilter" (change)="load()">
+      <option value="">सभी Status</option>
+      <option value="Active">Active</option>
+      <option value="On Leave">On Leave</option>
+      <option value="Resigned">Resigned</option>
+      <option value="Terminated">Terminated</option>
+    </select>
+  </div>
 
   <div class="table-wrap">
     <table>
       <thead>
-        <tr><th>नाम</th><th>Subject</th><th>Email</th><th>Phone</th><th>Qualification</th><th>Joining</th><th>Action</th></tr>
+        <tr>
+          <th>ID / नाम</th>
+          <th>Category</th>
+          <th>Subject / Dept</th>
+          <th>Designation</th>
+          <th>Phone / Email</th>
+          <th>Status</th>
+          <th>Action</th>
+        </tr>
       </thead>
       <tbody>
         @for (t of teachers; track t.id) {
           <tr>
-            <td>{{ t.name }}</td>
-            <td>{{ t.subject }}</td>
-            <td>{{ t.email }}</td>
-            <td>{{ t.phone }}</td>
-            <td>{{ t.qualification }}</td>
-            <td>{{ t.joining_date }}</td>
             <td>
+              <strong>{{ t.name }}</strong>
+              @if (t.employee_id) { <div style="font-size: 11px; color: #4f46e5;">{{ t.employee_id }}</div> }
+            </td>
+            <td>{{ t.category || 'Teacher' }}</td>
+            <td>{{ t.subject || '—' }} @if (t.department) { <small>({{ t.department }})</small> }</td>
+            <td>{{ t.designation || t.qualification || '—' }}</td>
+            <td>
+              <div>{{ t.phone || '—' }}</div>
+              @if (t.email) { <small style="color: #6b7280;">{{ t.email }}</small> }
+            </td>
+            <td><span class="badge" [class]="'badge ' + (t.status || 'Active')">{{ t.status || 'Active' }}</span></td>
+            <td>
+              <button class="view" (click)="openView(t)">Profile</button>
               <button class="edit" (click)="openEdit(t)">Edit</button>
               <button class="del" (click)="remove(t)">Delete</button>
             </td>
           </tr>
         } @empty {
-          <tr><td colspan="7" class="empty">कोई teacher नहीं मिला</td></tr>
+          <tr><td colspan="7" class="empty">कोई staff member नहीं मिला</td></tr>
         }
       </tbody>
     </table>
@@ -34,22 +65,199 @@
 
   @if (showForm) {
     <div class="overlay">
-      <div class="modal">
-        <h3>{{ editId ? 'Teacher बदलें' : 'नया Teacher' }}</h3>
-        <div class="grid">
-          <div><label>नाम *</label><input [(ngModel)]="form.name" [class.invalid]="errors.name" />@if (errors.name) { <small class="ferr">{{ errors.name }}</small> }</div>
-          <div><label>Subject</label><input [(ngModel)]="form.subject" /></div>
-          <div><label>Email</label><input type="email" [(ngModel)]="form.email" [class.invalid]="errors.email" />@if (errors.email) { <small class="ferr">{{ errors.email }}</small> }</div>
-          <div><label>Phone</label><input [(ngModel)]="form.phone" maxlength="10" placeholder="10 अंक" [class.invalid]="errors.phone" />@if (errors.phone) { <small class="ferr">{{ errors.phone }}</small> }</div>
-          <div><label>Qualification</label><input [(ngModel)]="form.qualification" /></div>
-          <div><label>Joining की तारीख</label><input type="date" [(ngModel)]="form.joining_date" /></div>
+      <div class="modal" [class.broad]="formMode === 'broad'">
+        <div class="modal-head">
+          <h3>{{ editId ? 'Staff बदलें' : 'नया Teacher / Staff' }}</h3>
+          <div class="mode-toggle">
+            <button type="button" [class.active]="formMode === 'short'" (click)="formMode = 'short'">Short Form</button>
+            <button type="button" [class.active]="formMode === 'broad'" (click)="formMode = 'broad'">Broad Form</button>
+          </div>
         </div>
 
-        @if (error) { <div class="error">{{ error }}</div> }
+        @if (formMode === 'short') {
+          <div class="grid">
+            <div><label>नाम *</label><input [(ngModel)]="form.name" [class.invalid]="errors.name" />@if (errors.name) { <small class="ferr">{{ errors.name }}</small> }</div>
+            <div>
+              <label>Category</label>
+              <select [(ngModel)]="form.category">
+                @for (c of categories; track c) { <option [value]="c">{{ c }}</option> }
+              </select>
+            </div>
+            <div><label>Subject</label><input [(ngModel)]="form.subject" /></div>
+            <div><label>Email</label><input type="email" [(ngModel)]="form.email" [class.invalid]="errors.email" />@if (errors.email) { <small class="ferr">{{ errors.email }}</small> }</div>
+            <div><label>Phone</label><input [(ngModel)]="form.phone" maxlength="10" placeholder="10 अंक" [class.invalid]="errors.phone" />@if (errors.phone) { <small class="ferr">{{ errors.phone }}</small> }</div>
+            <div><label>Qualification</label><input [(ngModel)]="form.qualification" /></div>
+          </div>
+        } @else {
+          <div class="section-title">1. Employment & Role Details</div>
+          <div class="grid-3">
+            <div><label>Employee ID</label><input [(ngModel)]="form.employee_id" placeholder="EMP-2026-001" /></div>
+            <div><label>नाम *</label><input [(ngModel)]="form.name" [class.invalid]="errors.name" />@if (errors.name) { <small class="ferr">{{ errors.name }}</small> }</div>
+            <div>
+              <label>Employee Category</label>
+              <select [(ngModel)]="form.category">
+                @for (c of categories; track c) { <option [value]="c">{{ c }}</option> }
+              </select>
+            </div>
+            <div><label>Department</label><input [(ngModel)]="form.department" placeholder="Science / Accounts / Admin" /></div>
+            <div><label>Designation</label><input [(ngModel)]="form.designation" placeholder="PGT / TGT / Accountant" /></div>
+            <div><label>Specialization</label><input [(ngModel)]="form.specialization" /></div>
+            <div><label>Primary Subject</label><input [(ngModel)]="form.subject" /></div>
+            <div><label>Assigned Classes</label><input [(ngModel)]="form.assigned_classes" placeholder="9-A, 10-A, 10-B" /></div>
+            <div><label>Assigned Subjects</label><input [(ngModel)]="form.assigned_subjects" placeholder="Maths, Physics" /></div>
+            <div><label>Class Teacher Of</label><input [(ngModel)]="form.class_teacher_of" placeholder="10-A" /></div>
+            <div><label>Qualification</label><input [(ngModel)]="form.qualification" /></div>
+            <div><label>Experience (Years)</label><input type="number" step="0.5" min="0" [(ngModel)]="form.experience_years" /></div>
+            <div><label>Joining Date</label><input type="date" [(ngModel)]="form.joining_date" /></div>
+            <div>
+              <label>Employment Type</label>
+              <select [(ngModel)]="form.employment_type"><option>Permanent</option><option>Contract</option><option>Part-Time</option></select>
+            </div>
+            <div>
+              <label>Status</label>
+              <select [(ngModel)]="form.status"><option>Active</option><option>On Leave</option><option>Resigned</option><option>Terminated</option></select>
+            </div>
+          </div>
 
+          <div class="section-title">2. Personal & Contact Details</div>
+          <div class="grid-3">
+            <div><label>Gender</label><select [(ngModel)]="form.gender"><option>Male</option><option>Female</option><option>Other</option></select></div>
+            <div><label>DOB</label><input type="date" [(ngModel)]="form.dob" [max]="today" [class.invalid]="errors.dob" /></div>
+            <div><label>Email</label><input type="email" [(ngModel)]="form.email" [class.invalid]="errors.email" /></div>
+            <div><label>Phone</label><input [(ngModel)]="form.phone" maxlength="10" [class.invalid]="errors.phone" /></div>
+            <div><label>Alternate Phone</label><input [(ngModel)]="form.alt_phone" maxlength="10" /></div>
+            <div><label>Emergency Contact</label><input [(ngModel)]="form.emergency_contact" /></div>
+            <div><label>City</label><input [(ngModel)]="form.city" /></div>
+            <div><label>Pincode</label><input [(ngModel)]="form.pincode" maxlength="10" /></div>
+            <div class="full"><label>Address</label><textarea [(ngModel)]="form.address"></textarea></div>
+          </div>
+
+          @if (canViewBank) {
+            <div class="section-title">3. Salary & Bank Details (Restricted)</div>
+            <div class="grid-3">
+              <div><label>Monthly Salary (₹)</label><input type="number" min="0" [(ngModel)]="form.salary" [class.invalid]="errors.salary" /></div>
+              <div><label>Bank Name</label><input [(ngModel)]="form.bank_name" /></div>
+              <div><label>Account No</label><input [(ngModel)]="form.account_no" /></div>
+              <div><label>IFSC Code</label><input [(ngModel)]="form.ifsc_code" /></div>
+              <div><label>PAN No</label><input [(ngModel)]="form.pan_no" /></div>
+            </div>
+          }
+        }
+
+        @if (error) { <div class="error">{{ error }}</div> }
         <div class="actions">
           <button (click)="showForm = false">रद्द करें</button>
-          <button class="primary" (click)="save()">Save</button>
+          <button class="primary" (click)="save()">Save Staff</button>
+        </div>
+      </div>
+    </div>
+  }
+
+  @if (viewTeacher) {
+    <div class="overlay">
+      <div class="modal broad">
+        <div class="modal-head">
+          <div style="display:flex; align-items:center; gap:12px;">
+            @if (viewTeacher.photo_url) {
+              <img [src]="api.fileUrl(viewTeacher.photo_url)" style="width:54px;height:54px;border-radius:8px;object-fit:cover;border:1px solid #d1d5db;" />
+            }
+            <div>
+              <h3 style="margin:0;">{{ viewTeacher.name }}</h3>
+              <small style="color:#6b7280;">{{ viewTeacher.employee_id || '—' }} · {{ viewTeacher.category || 'Teacher' }} · {{ viewTeacher.designation || '' }}</small>
+            </div>
+          </div>
+          <div style="display:flex; gap:6px; align-items:center;">
+            <span class="badge" [class]="'badge ' + (viewTeacher.status || 'Active')">{{ viewTeacher.status || 'Active' }}</span>
+            <label style="margin:0; cursor:pointer; background:#eef2ff; color:#4338ca; padding:6px 10px; border-radius:8px; font-size:12px;">
+              Upload Photo <input type="file" accept="image/*" (change)="uploadPhoto($event)" style="display:none;" />
+            </label>
+          </div>
+        </div>
+
+        <div class="mode-toggle" style="margin-bottom:12px;">
+          <button [class.active]="profileTab === 'details'" (click)="profileTab = 'details'">Staff Profile</button>
+          <button [class.active]="profileTab === 'docs'" (click)="profileTab = 'docs'">Documents ({{ viewTeacher.documents?.length || 0 }})</button>
+        </div>
+
+        @if (msg) { <div class="success" style="margin-bottom:10px;">{{ msg }}</div> }
+
+        @if (profileTab === 'details') {
+          <div class="profile-grid">
+            <div class="profile-item"><small>Category / Dept</small><span>{{ viewTeacher.category || 'Teacher' }} / {{ viewTeacher.department || '—' }}</span></div>
+            <div class="profile-item"><small>Qualification / Spec.</small><span>{{ viewTeacher.qualification || '—' }} / {{ viewTeacher.specialization || '—' }}</span></div>
+            <div class="profile-item"><small>Joining / Type</small><span>{{ viewTeacher.joining_date || '—' }} / {{ viewTeacher.employment_type }}</span></div>
+            <div class="profile-item"><small>Assigned Classes</small><span>{{ viewTeacher.assigned_classes || viewTeacher.class_teacher_of || '—' }}</span></div>
+            <div class="profile-item"><small>Assigned Subjects</small><span>{{ viewTeacher.assigned_subjects || viewTeacher.subject || '—' }}</span></div>
+            <div class="profile-item"><small>Experience</small><span>{{ viewTeacher.experience_years ?? '—' }} yrs</span></div>
+            <div class="profile-item"><small>Phone / Email</small><span>{{ viewTeacher.phone || '—' }} / {{ viewTeacher.email || '—' }}</span></div>
+            <div class="profile-item"><small>Emergency Contact</small><span>{{ viewTeacher.emergency_contact || '—' }}</span></div>
+            <div class="profile-item"><small>Address</small><span>{{ viewTeacher.address || '—' }} {{ viewTeacher.city || '' }}</span></div>
+            @if (canViewBank) {
+              <div class="profile-item"><small>Salary</small><span>{{ viewTeacher.salary ? '₹' + viewTeacher.salary : '—' }}</span></div>
+              <div class="profile-item"><small>Bank / A/C</small><span>{{ viewTeacher.bank_name || '—' }} / {{ viewTeacher.account_no || '—' }}</span></div>
+              <div class="profile-item"><small>IFSC / PAN</small><span>{{ viewTeacher.ifsc_code || '—' }} / {{ viewTeacher.pan_no || '—' }}</span></div>
+            }
+          </div>
+          @if (viewTeacher.resignation_date) {
+            <div class="error" style="margin-top:10px;">{{ viewTeacher.status }} on {{ viewTeacher.resignation_date }} — {{ viewTeacher.termination_reason || '' }}</div>
+          }
+          <div style="margin-top:12px;">
+            <button class="del" (click)="resignModal = true">Record Resignation / Termination</button>
+          </div>
+        }
+
+        @if (profileTab === 'docs') {
+          <div style="background:#f9fafb; padding:12px; border-radius:10px; margin-bottom:12px;">
+            <div class="grid">
+              <div>
+                <label>Document Type</label>
+                <select [(ngModel)]="docType">
+                  <option>Qualification Certificate</option><option>Resume / CV</option><option>ID Proof</option><option>Experience Letter</option><option>Appointment Letter</option><option>Other</option>
+                </select>
+              </div>
+              <div><label>File (JPG/PNG/PDF)</label><input type="file" (change)="onDocSelect($event)" /></div>
+            </div>
+            <div class="actions" style="margin-top:8px;"><button class="primary" (click)="uploadDoc()">Upload Document</button></div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Type</th><th>File</th><th>Action</th></tr></thead>
+              <tbody>
+                @for (d of viewTeacher.documents || []; track d.id) {
+                  <tr>
+                    <td>{{ d.doc_type }}</td>
+                    <td><a [href]="api.fileUrl(d.file_path)" target="_blank">{{ d.file_name }}</a></td>
+                    <td><button class="del" (click)="deleteDoc(d.id)">Delete</button></td>
+                  </tr>
+                } @empty {
+                  <tr><td colspan="3" class="empty">कोई document नहीं मिला</td></tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+
+        <div class="actions">
+          <button class="edit" (click)="openEdit(viewTeacher); viewTeacher = null">Edit Profile</button>
+          <button (click)="viewTeacher = null">बंद करें</button>
+        </div>
+      </div>
+    </div>
+  }
+
+  @if (resignModal && viewTeacher) {
+    <div class="overlay" style="z-index:30;">
+      <div class="modal">
+        <h3>Resignation / Termination — {{ viewTeacher.name }}</h3>
+        <label>Status</label>
+        <select [(ngModel)]="resignForm.status"><option value="Resigned">Resigned</option><option value="Terminated">Terminated</option><option value="Active">Reinstate Active</option></select>
+        <label>Effective Date</label>
+        <input type="date" [(ngModel)]="resignForm.resignation_date" />
+        <label>Reason / Notes</label>
+        <textarea [(ngModel)]="resignForm.termination_reason"></textarea>
+        <div class="actions">
+          <button (click)="resignModal = false">रद्द करें</button>
+          <button class="primary" (click)="submitResign()">Save</button>
         </div>
       </div>
     </div>

@@ -1,0 +1,93 @@
+<div class="page">
+  <div class="head">
+    <h2>Class Timetable</h2>
+    <button class="primary" (click)="openAdd()">+ नया Period</button>
+  </div>
+
+  <div class="filters">
+    <input class="filter-select" style="max-width: 140px;" [(ngModel)]="classFilter" (input)="load()" placeholder="Class (जैसे 10)" />
+    <input class="filter-select" style="max-width: 110px;" [(ngModel)]="sectionFilter" (input)="load()" placeholder="Section" />
+    <select class="filter-select" [(ngModel)]="teacherFilter" (change)="load()">
+      <option value="">सभी Teachers</option>
+      @for (t of teachers; track t.id) {
+        <option [value]="t.id">{{ t.name }} ({{ t.subject || 'Staff' }})</option>
+      }
+    </select>
+    <button (click)="load()">Refresh</button>
+  </div>
+
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>दिन</th>
+          <th>Period</th>
+          <th>समय</th>
+          <th>Class</th>
+          <th>Subject</th>
+          <th>Teacher</th>
+          <th>Room</th>
+          <th>Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (s of slots; track s.id) {
+          <tr>
+            <td><strong>{{ s.day_of_week }}</strong></td>
+            <td>Period {{ s.period_no }}</td>
+            <td>{{ s.start_time || '—' }} – {{ s.end_time || '—' }}</td>
+            <td>{{ s.class }} {{ s.section }}</td>
+            <td>{{ s.subject }}</td>
+            <td>{{ s.teacher_name || '—' }}</td>
+            <td>{{ s.room_no || '—' }}</td>
+            <td>
+              <button class="edit" (click)="openEdit(s)">Edit</button>
+              <button class="del" (click)="remove(s)">Delete</button>
+            </td>
+          </tr>
+        } @empty {
+          <tr><td colspan="8" class="empty">कोई timetable period नहीं मिला</td></tr>
+        }
+      </tbody>
+    </table>
+  </div>
+
+  @if (showForm) {
+    <div class="overlay">
+      <div class="modal broad">
+        <div class="modal-head">
+          <h3>{{ editId ? 'Period बदलें' : 'नया Timetable Period' }}</h3>
+        </div>
+        <div class="grid-3">
+          <div><label>Class *</label><input [(ngModel)]="form.class" placeholder="जैसे 10" [class.invalid]="errors.class" />@if (errors.class) { <small class="ferr">{{ errors.class }}</small> }</div>
+          <div><label>Section</label><input [(ngModel)]="form.section" placeholder="A" /></div>
+          <div>
+            <label>दिन *</label>
+            <select [(ngModel)]="form.day_of_week">
+              @for (d of days; track d) { <option [value]="d">{{ d }}</option> }
+            </select>
+          </div>
+          <div><label>Period No (1-12) *</label><input type="number" min="1" max="12" [(ngModel)]="form.period_no" [class.invalid]="errors.period_no" />@if (errors.period_no) { <small class="ferr">{{ errors.period_no }}</small> }</div>
+          <div><label>Start Time</label><input type="time" [(ngModel)]="form.start_time" /></div>
+          <div><label>End Time</label><input type="time" [(ngModel)]="form.end_time" /></div>
+          <div><label>Subject *</label><input [(ngModel)]="form.subject" placeholder="जैसे Mathematics" [class.invalid]="errors.subject" />@if (errors.subject) { <small class="ferr">{{ errors.subject }}</small> }</div>
+          <div>
+            <label>Teacher</label>
+            <select [(ngModel)]="form.teacher_id">
+              <option value="">चुनें (वैकल्पिक)</option>
+              @for (t of teachers; track t.id) {
+                <option [value]="t.id">{{ t.name }} ({{ t.subject || 'Staff' }})</option>
+              }
+            </select>
+          </div>
+          <div><label>Room No</label><input [(ngModel)]="form.room_no" placeholder="जैसे R-102" /></div>
+        </div>
+        @if (error) { <div class="error">{{ error }}</div> }
+        <div class="actions">
+          <button (click)="showForm = false">रद्द करें</button>
+          <button class="primary" (click)="save()">Save Period</button>
+        </div>
+      </div>
+    </div>
+  }
+</div>

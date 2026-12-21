@@ -1,0 +1,194 @@
+<div class="page">
+  <div class="head">
+    <h2>Exams & Results</h2>
+    @if (tab === 'exams') {
+      <button class="primary" (click)="openAdd()">+ नया Exam</button>
+    }
+  </div>
+
+  <div class="mode-toggle" style="margin-bottom: 16px;">
+    <button [class.active]="tab === 'exams'" (click)="tab = 'exams'">Exams & Marks Entry</button>
+    <button [class.active]="tab === 'report'" (click)="tab = 'report'; loadReportCard()">Report Card / Marksheet</button>
+  </div>
+
+  @if (tab === 'exams') {
+    <div class="filters">
+      <input class="search" [(ngModel)]="search" (input)="loadExams()" placeholder="Exam, subject या class से खोजें..." />
+      <input class="filter-select" style="max-width: 140px;" [(ngModel)]="classFilter" (input)="loadExams()" placeholder="Class filter" />
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Exam नाम</th>
+            <th>Type</th>
+            <th>Class</th>
+            <th>Subject</th>
+            <th>तारीख</th>
+            <th class="num">Marks (Pass / Max)</th>
+            <th class="num">Graded</th>
+            <th>Action</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (ex of exams; track ex.id) {
+            <tr>
+              <td><strong>{{ ex.name }}</strong></td>
+              <td>{{ ex.exam_type }}</td>
+              <td>{{ ex.class }}</td>
+              <td>{{ ex.subject }}</td>
+              <td>{{ ex.exam_date || '—' }}</td>
+              <td class="num">{{ ex.passing_marks }} / {{ ex.max_marks }}</td>
+              <td class="num">{{ ex.graded_count || 0 }}</td>
+              <td>
+                <button class="view" (click)="openMarks(ex)">Enter Marks</button>
+                <button class="edit" (click)="openEdit(ex)">Edit</button>
+                <button class="del" (click)="removeExam(ex)">Delete</button>
+              </td>
+            </tr>
+          } @empty {
+            <tr><td colspan="8" class="empty">कोई exam नहीं मिला</td></tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  } @else {
+    <div class="filters">
+      <select class="filter-select" [(ngModel)]="selectedStudentId" (change)="loadReportCard()">
+        @for (s of students; track s.id) {
+          <option [value]="s.id">{{ s.roll_no }} - {{ s.name }} (Class {{ s.class }} {{ s.section }})</option>
+        }
+      </select>
+      <button class="primary" (click)="loadReportCard()">Report Card दिखाएं</button>
+      @if (reportData) {
+        <button (click)="print()">Print Marksheet</button>
+      }
+    </div>
+
+    @if (reportData) {
+      <div class="table-wrap receipt" style="padding: 20px;">
+        <div class="modal-head">
+          <div>
+            <h3 style="margin: 0;">Student Report Card</h3>
+            <small style="color: #6b7280;">{{ reportData.student.name }} · Roll No: {{ reportData.student.roll_no }} · Class: {{ reportData.student.class }} {{ reportData.student.section }}</small>
+          </div>
+          <span class="badge" [class]="'badge ' + reportSummary().status">{{ reportSummary().status }} ({{ reportSummary().percent }})</span>
+        </div>
+
+        <table>
+          <thead>
+            <tr>
+              <th>Exam</th>
+              <th>Subject</th>
+              <th>Date</th>
+              <th class="num">Max</th>
+              <th class="num">Passing</th>
+              <th class="num">Obtained</th>
+              <th>Grade</th>
+              <th>Remarks</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (r of reportData.results; track r.exam_id) {
+              <tr>
+                <td>{{ r.name }} <small>({{ r.exam_type }})</small></td>
+                <td>{{ r.subject }}</td>
+                <td>{{ r.exam_date || '—' }}</td>
+                <td class="num">{{ r.max_marks }}</td>
+                <td class="num">{{ r.passing_marks }}</td>
+                <td class="num">{{ r.is_absent ? 'Absent' : (r.marks_obtained ?? '—') }}</td>
+                <td><strong>{{ grade(r.marks_obtained, r.max_marks, r.is_absent, r.passing_marks) }}</strong></td>
+                <td>{{ r.remarks || '—' }}</td>
+              </tr>
+            } @empty {
+              <tr><td colspan="8" class="empty">इस student के लिए अभी कोई exam marks दर्ज नहीं हैं</td></tr>
+            }
+          </tbody>
+        </table>
+
+        @if (reportData.results.length) {
+          <div style="margin-top: 14px; font-weight: 600; display: flex; gap: 24px; flex-wrap: wrap;">
+            <span>Total: {{ reportSummary().totalObtained }} / {{ reportSummary().totalMax }}</span>
+            <span>Percentage: {{ reportSummary().percent }}</span>
+            <span>Result: {{ reportSummary().status }}</span>
+          </div>
+        }
+      </div>
+    }
+  }
+
+  @if (showForm) {
+    <div class="overlay">
+      <div class="modal broad">
+        <div class="modal-head">
+          <h3>{{ editId ? 'Exam बदलें' : 'नया Exam' }}</h3>
+        </div>
+        <div class="grid-3">
+          <div><label>Exam का नाम *</label><input [(ngModel)]="form.name" placeholder="जैसे Half Yearly 2026" [class.invalid]="errors.name" />@if (errors.name) { <small class="ferr">{{ errors.name }}</small> }</div>
+          <div>
+            <label>Exam Type</label>
+            <select [(ngModel)]="form.exam_type">
+              <option>Unit Test</option><option>Term Exam</option><option>Half Yearly</option><option>Annual Exam</option><option>Board Pre-Test</option><option>Practical</option>
+            </select>
+          </div>
+          <div><label>Class *</label><input [(ngModel)]="form.class" placeholder="जैसे 10" [class.invalid]="errors.class" />@if (errors.class) { <small class="ferr">{{ errors.class }}</small> }</div>
+          <div><label>Subject *</label><input [(ngModel)]="form.subject" placeholder="जैसे Mathematics" [class.invalid]="errors.subject" />@if (errors.subject) { <small class="ferr">{{ errors.subject }}</small> }</div>
+          <div><label>Exam तारीख</label><input type="date" [(ngModel)]="form.exam_date" /></div>
+          <div><label>Academic Year</label><input [(ngModel)]="form.academic_year" /></div>
+          <div><label>Max Marks *</label><input type="number" min="1" [(ngModel)]="form.max_marks" [class.invalid]="errors.max_marks" />@if (errors.max_marks) { <small class="ferr">{{ errors.max_marks }}</small> }</div>
+          <div><label>Passing Marks *</label><input type="number" min="0" [(ngModel)]="form.passing_marks" [class.invalid]="errors.passing_marks" />@if (errors.passing_marks) { <small class="ferr">{{ errors.passing_marks }}</small> }</div>
+          <div class="full"><label>Remarks</label><input [(ngModel)]="form.remarks" /></div>
+        </div>
+        @if (error) { <div class="error">{{ error }}</div> }
+        <div class="actions">
+          <button (click)="showForm = false">रद्द करें</button>
+          <button class="primary" (click)="saveExam()">Save Exam</button>
+        </div>
+      </div>
+    </div>
+  }
+
+  @if (marksExam) {
+    <div class="overlay">
+      <div class="modal broad">
+        <div class="modal-head">
+          <h3>Marks Entry — {{ marksExam.name }} ({{ marksExam.subject }}, Class {{ marksExam.class }})</h3>
+          <small>Max: {{ marksExam.max_marks }} | Pass: {{ marksExam.passing_marks }}</small>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Roll No</th><th>Student</th><th>Absent</th><th>Marks (0-{{ marksExam.max_marks }})</th><th>Grade</th><th>Remarks</th></tr>
+            </thead>
+            <tbody>
+              @for (r of marksRows; track r.student_id) {
+                <tr>
+                  <td>{{ r.roll_no }}</td>
+                  <td>{{ r.name }}</td>
+                  <td><input type="checkbox" [(ngModel)]="r.is_absent" style="width: auto;" /></td>
+                  <td><input type="number" min="0" [max]="marksExam.max_marks" [(ngModel)]="r.marks_obtained" [disabled]="r.is_absent" style="max-width: 100px;" /></td>
+                  <td><strong>{{ grade(r.marks_obtained, marksExam.max_marks, r.is_absent, marksExam.passing_marks) }}</strong></td>
+                  <td><input [(ngModel)]="r.remarks" placeholder="Note" style="min-width: 120px;" /></td>
+                </tr>
+              } @empty {
+                <tr><td colspan="6" class="empty">Class {{ marksExam.class }} में कोई student नहीं मिला</td></tr>
+              }
+            </tbody>
+          </table>
+        </div>
+
+        @if (marksErr) { <div class="error">{{ marksErr }}</div> }
+        @if (marksMsg) { <div class="success">{{ marksMsg }}</div> }
+
+        <div class="actions">
+          <button (click)="marksExam = null">बंद करें</button>
+          @if (marksRows.length) {
+            <button class="primary" (click)="saveMarks()">Save All Marks</button>
+          }
+        </div>
+      </div>
+    </div>
+  }
+</div>

@@ -1,31 +1,71 @@
 <div class="page">
   <div class="head">
-    <h2>Students</h2>
-    <button class="primary" (click)="openAdd()">+ नया Student</button>
+    <h2>Students & Admissions</h2>
+    <div class="head-actions">
+      <button (click)="openAdd('short')">+ Short Form</button>
+      <button class="primary" (click)="openAdd('broad')">+ Broad Admission Form</button>
+    </div>
   </div>
 
-  <input class="search" [(ngModel)]="search" (input)="load()" placeholder="नाम, roll no या class से खोजें..." />
+  <div class="filters">
+    <input class="search" [(ngModel)]="search" (input)="load()" placeholder="नाम, roll, admission no, reg no या phone..." />
+    <input class="filter-select" style="max-width: 120px;" [(ngModel)]="classFilter" (input)="load()" placeholder="Class" />
+    <select class="filter-select" [(ngModel)]="statusFilter" (change)="load()">
+      <option value="">सभी Status</option>
+      <option value="Active">Active</option>
+      <option value="Inactive">Inactive</option>
+      <option value="Transferred">Transferred</option>
+      <option value="Graduated">Graduated</option>
+    </select>
+    <select class="filter-select" [(ngModel)]="admissionFilter" (change)="load()">
+      <option value="">सभी Admission</option>
+      <option value="Pending">Pending</option>
+      <option value="Approved">Approved</option>
+      <option value="Enrolled">Enrolled</option>
+      <option value="Rejected">Rejected</option>
+      <option value="Transferred">Transferred</option>
+      <option value="Withdrawn">Withdrawn</option>
+    </select>
+  </div>
 
   <div class="table-wrap">
     <table>
       <thead>
-        <tr><th>Roll No</th><th>नाम</th><th>Class</th><th>Phone</th><th>Guardian</th><th>Action</th></tr>
+        <tr>
+          <th>Adm / Reg / Roll</th>
+          <th>नाम</th>
+          <th>Class</th>
+          <th>Phone</th>
+          <th>Father / Guardian</th>
+          <th>Admission / Docs</th>
+          <th>Action</th>
+        </tr>
       </thead>
       <tbody>
         @for (s of students; track s.id) {
           <tr>
-            <td>{{ s.roll_no }}</td>
-            <td>{{ s.name }}</td>
-            <td>{{ s.class }} {{ s.section }}</td>
-            <td>{{ s.phone }}</td>
-            <td>{{ s.guardian_name }}</td>
             <td>
+              <strong>{{ s.roll_no }}</strong>
+              @if (s.admission_no) { <div style="font-size: 11px; color: #4f46e5;">{{ s.admission_no }}</div> }
+              @if (s.registration_no) { <div style="font-size: 10px; color: #6b7280;">{{ s.registration_no }}</div> }
+            </td>
+            <td><strong>{{ s.name }}</strong></td>
+            <td>{{ s.class }} {{ s.section }}</td>
+            <td>{{ s.phone || '—' }}</td>
+            <td>{{ s.father_name || s.guardian_name || '—' }}</td>
+            <td>
+              <span class="badge" [class]="'badge ' + (s.admission_status || 'Enrolled')">{{ s.admission_status || 'Enrolled' }}</span>
+              <span class="badge" style="margin-left:4px;">Docs: {{ s.doc_status || 'Pending' }}</span>
+            </td>
+            <td>
+              <button class="view" (click)="openView(s)">Profile</button>
+              <button (click)="openPrint('idcard', s)" style="margin-right:6px;">ID Card</button>
               <button class="edit" (click)="openEdit(s)">Edit</button>
               <button class="del" (click)="remove(s)">Delete</button>
             </td>
           </tr>
         } @empty {
-          <tr><td colspan="6" class="empty">कोई student नहीं मिला</td></tr>
+          <tr><td colspan="7" class="empty">कोई student नहीं मिला</td></tr>
         }
       </tbody>
     </table>
@@ -33,31 +73,311 @@
 
   @if (showForm) {
     <div class="overlay">
-      <div class="modal">
-        <h3>{{ editId ? 'Student बदलें' : 'नया Student' }}</h3>
-        <div class="grid">
-          <div><label>Roll No *</label><input [(ngModel)]="form.roll_no" [class.invalid]="errors.roll_no" />@if (errors.roll_no) { <small class="ferr">{{ errors.roll_no }}</small> }</div>
-          <div><label>नाम *</label><input [(ngModel)]="form.name" [class.invalid]="errors.name" />@if (errors.name) { <small class="ferr">{{ errors.name }}</small> }</div>
-          <div><label>Class *</label><input [(ngModel)]="form.class" [class.invalid]="errors.class" />@if (errors.class) { <small class="ferr">{{ errors.class }}</small> }</div>
-          <div><label>Section</label><input [(ngModel)]="form.section" /></div>
-          <div>
-            <label>Gender</label>
-            <select [(ngModel)]="form.gender">
-              <option>Male</option><option>Female</option><option>Other</option>
-            </select>
+      <div class="modal" [class.broad]="formMode === 'broad'">
+        <div class="modal-head">
+          <h3>{{ editId ? 'Student बदलें' : 'नया Student Admission' }}</h3>
+          <div class="mode-toggle">
+            <button type="button" [class.active]="formMode === 'short'" (click)="formMode = 'short'">Short Form</button>
+            <button type="button" [class.active]="formMode === 'broad'" (click)="formMode = 'broad'">Broad Form</button>
           </div>
-          <div><label>जन्म तिथि</label><input type="date" [(ngModel)]="form.dob" [max]="today" [class.invalid]="errors.dob" />@if (errors.dob) { <small class="ferr">{{ errors.dob }}</small> }</div>
-          <div><label>Phone</label><input [(ngModel)]="form.phone" maxlength="10" placeholder="10 अंक" [class.invalid]="errors.phone" />@if (errors.phone) { <small class="ferr">{{ errors.phone }}</small> }</div>
-          <div><label>Guardian</label><input [(ngModel)]="form.guardian_name" /></div>
         </div>
-        <label>पता</label>
-        <input [(ngModel)]="form.address" />
+
+        @if (formMode === 'short') {
+          <div class="grid">
+            <div><label>Roll No *</label><input [(ngModel)]="form.roll_no" [class.invalid]="errors.roll_no" />@if (errors.roll_no) { <small class="ferr">{{ errors.roll_no }}</small> }</div>
+            <div><label>नाम *</label><input [(ngModel)]="form.name" [class.invalid]="errors.name" />@if (errors.name) { <small class="ferr">{{ errors.name }}</small> }</div>
+            <div><label>Class *</label><input [(ngModel)]="form.class" [class.invalid]="errors.class" />@if (errors.class) { <small class="ferr">{{ errors.class }}</small> }</div>
+            <div><label>Section</label><input [(ngModel)]="form.section" /></div>
+            <div>
+              <label>Gender</label>
+              <select [(ngModel)]="form.gender"><option>Male</option><option>Female</option><option>Other</option></select>
+            </div>
+            <div><label>जन्म तिथि</label><input type="date" [(ngModel)]="form.dob" [max]="today" [class.invalid]="errors.dob" />@if (errors.dob) { <small class="ferr">{{ errors.dob }}</small> }</div>
+            <div><label>Phone</label><input [(ngModel)]="form.phone" maxlength="10" placeholder="10 अंक" [class.invalid]="errors.phone" />@if (errors.phone) { <small class="ferr">{{ errors.phone }}</small> }</div>
+            <div><label>Guardian</label><input [(ngModel)]="form.guardian_name" /></div>
+            <div class="full"><label>पता</label><input [(ngModel)]="form.address" /></div>
+          </div>
+        } @else {
+          <div class="section-title">1. Academic & Admission Details</div>
+          <div class="grid-3">
+            <div><label>Admission No</label><input [(ngModel)]="form.admission_no" placeholder="ADM-2026-0001" /></div>
+            <div><label>Registration No</label><input [(ngModel)]="form.registration_no" placeholder="REG-2026-0001" /></div>
+            <div><label>Admission Date</label><input type="date" [(ngModel)]="form.admission_date" /></div>
+            <div><label>Roll No *</label><input [(ngModel)]="form.roll_no" [class.invalid]="errors.roll_no" />@if (errors.roll_no) { <small class="ferr">{{ errors.roll_no }}</small> }</div>
+            <div><label>Class *</label><input [(ngModel)]="form.class" [class.invalid]="errors.class" />@if (errors.class) { <small class="ferr">{{ errors.class }}</small> }</div>
+            <div><label>Section</label><input [(ngModel)]="form.section" placeholder="A / B / C" /></div>
+            <div><label>Academic Session</label><input [(ngModel)]="form.academic_year" placeholder="2026-27" /></div>
+            <div>
+              <label>Admission Status</label>
+              <select [(ngModel)]="form.admission_status">
+                <option>Pending</option><option>Approved</option><option>Enrolled</option><option>Rejected</option><option>Transferred</option><option>Withdrawn</option>
+              </select>
+            </div>
+            <div>
+              <label>Student Status</label>
+              <select [(ngModel)]="form.status">
+                <option>Active</option><option>Inactive</option><option>Transferred</option><option>Graduated</option>
+              </select>
+            </div>
+            <div><label>Previous School</label><input [(ngModel)]="form.previous_school" /></div>
+            <div><label>Previous Class</label><input [(ngModel)]="form.previous_class" /></div>
+            <div><label>TC Number</label><input [(ngModel)]="form.tc_number" /></div>
+          </div>
+
+          <div class="section-title">2. Personal Details</div>
+          <div class="grid-3">
+            <div><label>पूरा नाम *</label><input [(ngModel)]="form.name" [class.invalid]="errors.name" />@if (errors.name) { <small class="ferr">{{ errors.name }}</small> }</div>
+            <div><label>Gender</label><select [(ngModel)]="form.gender"><option>Male</option><option>Female</option><option>Other</option></select></div>
+            <div><label>जन्म तिथि</label><input type="date" [(ngModel)]="form.dob" [max]="today" [class.invalid]="errors.dob" />@if (errors.dob) { <small class="ferr">{{ errors.dob }}</small> }</div>
+            <div>
+              <label>Blood Group</label>
+              <select [(ngModel)]="form.blood_group">
+                <option value="">चुनें</option><option>A+</option><option>A-</option><option>B+</option><option>B-</option><option>O+</option><option>O-</option><option>AB+</option><option>AB-</option>
+              </select>
+            </div>
+            <div>
+              <label>Category</label>
+              <select [(ngModel)]="form.category">
+                <option value="">चुनें</option><option>General</option><option>OBC</option><option>SC</option><option>ST</option><option>EWS</option>
+              </select>
+            </div>
+            <div><label>Religion</label><input [(ngModel)]="form.religion" /></div>
+            <div><label>Nationality</label><input [(ngModel)]="form.nationality" /></div>
+            <div><label>Aadhaar / ID No</label><input [(ngModel)]="form.aadhaar_no" maxlength="20" /></div>
+          </div>
+
+          <div class="section-title">3. Parent, Guardian & Contact Details</div>
+          <div class="grid-3">
+            <div><label>पिता का नाम (Father)</label><input [(ngModel)]="form.father_name" /></div>
+            <div><label>माता का नाम (Mother)</label><input [(ngModel)]="form.mother_name" /></div>
+            <div><label>Guardian Name</label><input [(ngModel)]="form.guardian_name" /></div>
+            <div><label>Guardian Relation</label><input [(ngModel)]="form.guardian_relation" /></div>
+            <div><label>Parent Mobile</label><input [(ngModel)]="form.phone" maxlength="10" [class.invalid]="errors.phone" />@if (errors.phone) { <small class="ferr">{{ errors.phone }}</small> }</div>
+            <div><label>Alternate Phone</label><input [(ngModel)]="form.alt_phone" maxlength="10" [class.invalid]="errors.alt_phone" />@if (errors.alt_phone) { <small class="ferr">{{ errors.alt_phone }}</small> }</div>
+            <div><label>Email</label><input type="email" [(ngModel)]="form.email" [class.invalid]="errors.email" />@if (errors.email) { <small class="ferr">{{ errors.email }}</small> }</div>
+            <div><label>City</label><input [(ngModel)]="form.city" /></div>
+            <div><label>State</label><input [(ngModel)]="form.state" /></div>
+            <div><label>Pincode</label><input [(ngModel)]="form.pincode" maxlength="10" [class.invalid]="errors.pincode" />@if (errors.pincode) { <small class="ferr">{{ errors.pincode }}</small> }</div>
+            <div class="full"><label>Residential Address</label><textarea [(ngModel)]="form.address"></textarea></div>
+            <div class="full"><label>Permanent Address</label><textarea [(ngModel)]="form.permanent_address" placeholder="यदि residential से अलग हो..."></textarea></div>
+          </div>
+
+          <div class="section-title">4. Transport & Medical / Emergency</div>
+          <div class="grid-3">
+            <div>
+              <label>Transport Mode</label>
+              <select [(ngModel)]="form.transport_mode"><option>None</option><option>School Bus</option><option>Self / Walk</option><option>Private Van</option></select>
+            </div>
+            <div><label>Bus Route / Stop</label><input [(ngModel)]="form.bus_route" /></div>
+            <div><label>Emergency Contact Name</label><input [(ngModel)]="form.emergency_contact_name" /></div>
+            <div><label>Emergency Contact Phone</label><input [(ngModel)]="form.emergency_contact_phone" maxlength="10" [class.invalid]="errors.emergency_contact_phone" />@if (errors.emergency_contact_phone) { <small class="ferr">{{ errors.emergency_contact_phone }}</small> }</div>
+            <div class="full"><label>Medical Conditions / Allergies</label><textarea [(ngModel)]="form.medical_notes"></textarea></div>
+          </div>
+        }
 
         @if (error) { <div class="error">{{ error }}</div> }
-
         <div class="actions">
           <button (click)="showForm = false">रद्द करें</button>
-          <button class="primary" (click)="save()">Save</button>
+          <button class="primary" (click)="save()">Save Student</button>
+        </div>
+      </div>
+    </div>
+  }
+
+  @if (viewStudent && !printModal) {
+    <div class="overlay">
+      <div class="modal broad">
+        <div class="modal-head">
+          <div style="display:flex; align-items:center; gap:12px;">
+            @if (viewStudent.photo_url) {
+              <img [src]="api.fileUrl(viewStudent.photo_url)" alt="Photo" style="width:54px;height:54px;border-radius:8px;object-fit:cover;border:1px solid #d1d5db;" />
+            }
+            <div>
+              <h3 style="margin:0;">{{ viewStudent.name }}</h3>
+              <small style="color:#6b7280;">Adm: {{ viewStudent.admission_no || '—' }} · Reg: {{ viewStudent.registration_no || '—' }} · Class {{ viewStudent.class }} {{ viewStudent.section }}</small>
+            </div>
+          </div>
+          <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
+            <span class="badge" [class]="'badge ' + (viewStudent.admission_status || 'Enrolled')">{{ viewStudent.admission_status || 'Enrolled' }}</span>
+            <label style="margin:0; cursor:pointer; background:#eef2ff; color:#4338ca; padding:6px 10px; border-radius:8px; font-size:12px;">
+              Upload Photo <input type="file" accept="image/*" (change)="uploadPhoto($event)" style="display:none;" />
+            </label>
+          </div>
+        </div>
+
+        <div class="mode-toggle" style="margin-bottom:12px;">
+          <button [class.active]="profileTab === 'details'" (click)="profileTab = 'details'">Full Profile</button>
+          <button [class.active]="profileTab === 'docs'" (click)="profileTab = 'docs'">Documents ({{ viewStudent.documents?.length || 0 }})</button>
+          <button [class.active]="profileTab === 'history'" (click)="profileTab = 'history'">Academic History ({{ viewStudent.history?.length || 0 }})</button>
+        </div>
+
+        @if (msg) { <div class="success" style="margin-bottom:10px;">{{ msg }}</div> }
+
+        @if (profileTab === 'details') {
+          <div class="profile-section">
+            <div class="profile-grid">
+              <div class="profile-item"><small>Roll No</small><span>{{ viewStudent.roll_no }}</span></div>
+              <div class="profile-item"><small>Session</small><span>{{ viewStudent.academic_year || '—' }}</span></div>
+              <div class="profile-item"><small>Admission Date</small><span>{{ viewStudent.admission_date || '—' }}</span></div>
+              <div class="profile-item"><small>Gender / DOB</small><span>{{ viewStudent.gender || '—' }} / {{ viewStudent.dob || '—' }}</span></div>
+              <div class="profile-item"><small>Blood / Category</small><span>{{ viewStudent.blood_group || '—' }} / {{ viewStudent.category || '—' }}</span></div>
+              <div class="profile-item"><small>Previous School / Class</small><span>{{ viewStudent.previous_school || '—' }} ({{ viewStudent.previous_class || '—' }})</span></div>
+              <div class="profile-item"><small>Father / Mother</small><span>{{ viewStudent.father_name || '—' }} / {{ viewStudent.mother_name || '—' }}</span></div>
+              <div class="profile-item"><small>Phone / Emergency</small><span>{{ viewStudent.phone || '—' }} / {{ viewStudent.emergency_contact_phone || '—' }}</span></div>
+              <div class="profile-item"><small>Email</small><span>{{ viewStudent.email || '—' }}</span></div>
+              <div class="profile-item"><small>Residential Address</small><span>{{ viewStudent.address || '—' }} {{ viewStudent.city || '' }} {{ viewStudent.pincode || '' }}</span></div>
+              <div class="profile-item"><small>Permanent Address</small><span>{{ viewStudent.permanent_address || 'Same as residential' }}</span></div>
+              <div class="profile-item"><small>Transport</small><span>{{ viewStudent.transport_mode || 'None' }} {{ viewStudent.bus_route ? '(' + viewStudent.bus_route + ')' : '' }}</span></div>
+            </div>
+          </div>
+
+          <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:10px;">
+            <button class="view" (click)="setAdmissionStatus('Approved')">Approve Admission</button>
+            <button class="edit" (click)="setAdmissionStatus('Enrolled')">Mark Enrolled</button>
+            <button class="del" (click)="setAdmissionStatus('Rejected')">Reject</button>
+            <button (click)="withdrawModal = true">Transfer / Withdraw</button>
+          </div>
+        }
+
+        @if (profileTab === 'docs') {
+          <div style="background:#f9fafb; padding:12px; border-radius:10px; margin-bottom:12px;">
+            <div class="grid-3">
+              <div>
+                <label>Document Type</label>
+                <select [(ngModel)]="docType">
+                  @for (dt of docTypes; track dt) { <option [value]="dt">{{ dt }}</option> }
+                </select>
+              </div>
+              <div><label>File (JPG/PNG/PDF)</label><input type="file" (change)="onDocSelect($event)" /></div>
+              <div><label>Notes</label><input [(ngModel)]="docNotes" placeholder="Optional note" /></div>
+            </div>
+            <div class="actions" style="margin-top:8px;">
+              <button class="primary" (click)="uploadDoc()">Upload Document</button>
+            </div>
+          </div>
+
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Type</th><th>File</th><th>Status</th><th>Action</th></tr></thead>
+              <tbody>
+                @for (d of viewStudent.documents || []; track d.id) {
+                  <tr>
+                    <td>{{ d.doc_type }}</td>
+                    <td><a [href]="api.fileUrl(d.file_path)" target="_blank">{{ d.file_name }}</a></td>
+                    <td><span class="badge" [class]="'badge ' + d.status">{{ d.status }}</span></td>
+                    <td>
+                      <button class="view" (click)="verifyDoc(d.id, 'Verified')">Verify</button>
+                      <button class="edit" (click)="verifyDoc(d.id, 'Rejected')">Reject</button>
+                      <button class="del" (click)="deleteDoc(d.id)">Delete</button>
+                    </td>
+                  </tr>
+                } @empty {
+                  <tr><td colspan="4" class="empty">अभी कोई document अपलोड नहीं हुआ</td></tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+
+        @if (profileTab === 'history') {
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Date</th><th>Action</th><th>From</th><th>To</th><th>Details</th><th>By</th></tr></thead>
+              <tbody>
+                @for (h of viewStudent.history || []; track h.id) {
+                  <tr>
+                    <td>{{ h.action_date || '—' }}</td><td><strong>{{ h.action_type }}</strong></td>
+                    <td>{{ h.from_class || '—' }}</td><td>{{ h.to_class || '—' }}</td>
+                    <td>{{ h.details || '—' }}</td><td>{{ h.performed_by || '—' }}</td>
+                  </tr>
+                } @empty {
+                  <tr><td colspan="6" class="empty">कोई इतिहास उपलब्ध नहीं है</td></tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+
+        <div class="actions">
+          <button (click)="printModal = 'idcard'">ID Card</button>
+          <button (click)="printModal = 'admission'">Admission Form PDF</button>
+          <button class="edit" (click)="openEdit(viewStudent); viewStudent = null">Edit Details</button>
+          <button (click)="viewStudent = null">बंद करें</button>
+        </div>
+      </div>
+    </div>
+  }
+
+  @if (withdrawModal && viewStudent) {
+    <div class="overlay" style="z-index:30;">
+      <div class="modal">
+        <h3>Transfer / Withdrawal — {{ viewStudent.name }}</h3>
+        <label>Action *</label>
+        <select [(ngModel)]="withdrawForm.admission_status">
+          <option value="Transferred">Transfer (TC Issued)</option>
+          <option value="Withdrawn">Student Withdrawal</option>
+        </select>
+        <label>Date *</label>
+        <input type="date" [(ngModel)]="withdrawForm.withdrawal_date" />
+        <label>Reason / TC Details</label>
+        <textarea [(ngModel)]="withdrawForm.withdrawal_reason"></textarea>
+        <div class="actions">
+          <button (click)="withdrawModal = false">रद्द करें</button>
+          <button class="primary" (click)="submitWithdraw()">Confirm</button>
+        </div>
+      </div>
+    </div>
+  }
+
+  @if (printModal && viewStudent) {
+    <div class="overlay">
+      <div class="modal receipt" [class.broad]="printModal === 'admission'">
+        @if (printModal === 'idcard') {
+          <div style="border: 2px solid #4f46e5; border-radius: 12px; padding: 18px; max-width: 360px; margin: auto;">
+            <div style="text-align:center; border-bottom: 2px solid #eef2ff; padding-bottom: 8px; margin-bottom: 12px;">
+              <h3 style="margin:0; color:#4f46e5;">SCHOOL IDENTITY CARD</h3>
+              <small style="color:#6b7280;">Academic Session {{ viewStudent.academic_year || '2026-27' }}</small>
+            </div>
+            <div style="display:flex; gap:14px; align-items:center;">
+              @if (viewStudent.photo_url) {
+                <img [src]="api.fileUrl(viewStudent.photo_url)" style="width:76px;height:90px;object-fit:cover;border-radius:8px;border:1px solid #d1d5db;" />
+              } @else {
+                <div style="width:76px;height:90px;background:#eef2ff;border-radius:8px;display:flex;align-items:center;justify-content:center;color:#4f46e5;font-weight:700;">PHOTO</div>
+              }
+              <div style="font-size:13px; line-height:1.6;">
+                <div><strong>{{ viewStudent.name }}</strong></div>
+                <div>Adm No: <b>{{ viewStudent.admission_no || '—' }}</b></div>
+                <div>Class: <b>{{ viewStudent.class }} {{ viewStudent.section }}</b> (Roll {{ viewStudent.roll_no }})</div>
+                <div>DOB: {{ viewStudent.dob || '—' }} · Blood: {{ viewStudent.blood_group || '—' }}</div>
+              </div>
+            </div>
+            <div style="margin-top:12px; padding-top:8px; border-top:1px dashed #d1d5db; font-size:12px; color:#374151;">
+              <div>Father: {{ viewStudent.father_name || viewStudent.guardian_name || '—' }}</div>
+              <div>Contact: {{ viewStudent.phone || '—' }} | Emergency: {{ viewStudent.emergency_contact_phone || '—' }}</div>
+              <div>Address: {{ viewStudent.address || '—' }}</div>
+            </div>
+          </div>
+        } @else {
+          <h3 style="text-align:center; margin-bottom:4px;">STUDENT ADMISSION FORM</h3>
+          <p style="text-align:center; color:#6b7280; margin-top:0;">Adm No: {{ viewStudent.admission_no || '—' }} | Reg No: {{ viewStudent.registration_no || '—' }} | Session: {{ viewStudent.academic_year || '2026-27' }}</p>
+          <div class="profile-grid">
+            <div class="profile-item"><small>Full Name</small><span>{{ viewStudent.name }}</span></div>
+            <div class="profile-item"><small>Class / Section / Roll</small><span>{{ viewStudent.class }} {{ viewStudent.section }} / {{ viewStudent.roll_no }}</span></div>
+            <div class="profile-item"><small>Admission Date</small><span>{{ viewStudent.admission_date || '—' }}</span></div>
+            <div class="profile-item"><small>Date of Birth / Gender</small><span>{{ viewStudent.dob || '—' }} / {{ viewStudent.gender || '—' }}</span></div>
+            <div class="profile-item"><small>Blood Group / Category</small><span>{{ viewStudent.blood_group || '—' }} / {{ viewStudent.category || '—' }}</span></div>
+            <div class="profile-item"><small>Aadhaar No</small><span>{{ viewStudent.aadhaar_no || '—' }}</span></div>
+            <div class="profile-item"><small>Father's Name</small><span>{{ viewStudent.father_name || '—' }}</span></div>
+            <div class="profile-item"><small>Mother's Name</small><span>{{ viewStudent.mother_name || '—' }}</span></div>
+            <div class="profile-item"><small>Parent Phone / Email</small><span>{{ viewStudent.phone || '—' }} / {{ viewStudent.email || '—' }}</span></div>
+            <div class="profile-item"><small>Previous School / Class</small><span>{{ viewStudent.previous_school || '—' }} / {{ viewStudent.previous_class || '—' }}</span></div>
+            <div class="profile-item"><small>Residential Address</small><span>{{ viewStudent.address || '—' }} {{ viewStudent.city || '' }} {{ viewStudent.pincode || '' }}</span></div>
+            <div class="profile-item"><small>Permanent Address</small><span>{{ viewStudent.permanent_address || '—' }}</span></div>
+          </div>
+        }
+        <div class="actions noprint">
+          <button (click)="printModal = ''">बंद करें</button>
+          <button class="primary" (click)="print()">Print / Save PDF</button>
         </div>
       </div>
     </div>

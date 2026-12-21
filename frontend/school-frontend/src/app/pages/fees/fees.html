@@ -1,70 +1,248 @@
 <div class="page">
   <div class="head">
-    <h2>Fees</h2>
-    <button class="primary" (click)="openAdd()">+ नई Fee</button>
+    <h2>Fees & Accounting</h2>
+    @if (tab === 'collection') {
+      <div class="head-actions">
+        <button (click)="openAdd('short')">+ Short Fee</button>
+        <button class="primary" (click)="openAdd('broad')">+ Broad Fee Form</button>
+      </div>
+    }
   </div>
 
-  <div class="bar">
-    <div>
-      <label>Status</label>
-      <select [(ngModel)]="status" (change)="load()">
-        <option value="">सभी</option><option>Pending</option><option>Partial</option><option>Paid</option>
-      </select>
+  <div class="mode-toggle" style="margin-bottom: 16px;">
+    <button [class.active]="tab === 'collection'" (click)="setTab('collection')">Fee Collection</button>
+    <button [class.active]="tab === 'structures'" (click)="setTab('structures')">Fee Structures & Generate</button>
+    <button [class.active]="tab === 'expenses'" (click)="setTab('expenses')">Expenses & Accounting</button>
+  </div>
+
+  @if (msg) { <div class="success" style="margin-bottom:12px;">{{ msg }}</div> }
+  @if (error && !modal) { <div class="error" style="margin-bottom:12px;">{{ error }}</div> }
+
+  @if (tab === 'collection') {
+    <div class="bar">
+      <div>
+        <label>Status</label>
+        <select [(ngModel)]="status" (change)="load()">
+          <option value="">सभी</option><option>Pending</option><option>Partial</option><option>Paid</option>
+        </select>
+      </div>
+      <div>
+        <label>Fee Head</label>
+        <select [(ngModel)]="categoryFilter" (change)="load()">
+          <option value="">सभी</option>
+          @for (fh of feeHeads; track fh) { <option [value]="fh">{{ fh }}</option> }
+        </select>
+      </div>
+      <div><label>Student / Fee खोजें</label><input [(ngModel)]="search" (input)="load()" placeholder="नाम, Roll, Adm No या Fee नाम" /></div>
     </div>
-    <div><label>Student खोजें</label><input [(ngModel)]="search" (input)="load()" placeholder="नाम या Roll no" /></div>
-  </div>
 
-  <div class="table-wrap">
-    <table>
-      <thead>
-        <tr><th>Student</th><th>Fee</th><th class="num">कुल</th><th class="num">जमा</th><th class="num">बाकी</th><th>Status</th><th>आख़िरी तारीख</th><th>Action</th></tr>
-      </thead>
-      <tbody>
-        @for (r of rows; track r.id) {
+    <div class="table-wrap">
+      <table>
+        <thead>
           <tr>
-            <td>{{ r.name }} <small>({{ r.roll_no }}, {{ r.class }})</small></td>
-            <td>{{ r.title }}</td>
-            <td class="num">{{ money(r.amount) }}</td>
-            <td class="num">{{ money(r.paid_amount) }}</td>
-            <td class="num">{{ money(balance(r)) }}</td>
-            <td><span class="badge" [class]="'badge ' + r.status">{{ r.status }}</span></td>
-            <td>{{ r.due_date || '—' }}</td>
-            <td>
-              @if (r.status !== 'Paid') { <button class="edit" (click)="openPay(r)">जमा करें</button> }
-              <button (click)="openReceipt(r)">Receipt</button>
-              <button class="del" (click)="remove(r)">Delete</button>
-            </td>
+            <th>Student</th>
+            <th>Fee / Head</th>
+            <th class="num">कुल (Net)</th>
+            <th class="num">जमा</th>
+            <th class="num">बाकी</th>
+            <th>Status</th>
+            <th>Due Date</th>
+            <th>Action</th>
           </tr>
-        } @empty {
-          <tr><td colspan="8" class="empty">कोई fee record नहीं मिला</td></tr>
-        }
-      </tbody>
-    </table>
-  </div>
+        </thead>
+        <tbody>
+          @for (r of rows; track r.id) {
+            <tr>
+              <td>{{ r.name }} <small>({{ r.roll_no }}, {{ r.class }})</small></td>
+              <td>
+                <strong>{{ r.title }}</strong>
+                <div style="font-size: 11px; color: #6b7280;">{{ r.category || 'Tuition Fee' }} @if (r.term) { · {{ r.term }} }</div>
+              </td>
+              <td class="num">
+                {{ money(netTotal(r)) }}
+                @if (r.discount > 0 || r.late_fine > 0) {
+                  <div style="font-size: 11px; color: #6b7280;">Base {{ money(r.amount) }}</div>
+                }
+              </td>
+              <td class="num">{{ money(r.paid_amount) }}</td>
+              <td class="num">{{ money(balance(r)) }}</td>
+              <td><span class="badge" [class]="'badge ' + r.status">{{ r.status }}</span></td>
+              <td>{{ r.due_date || '—' }}</td>
+              <td>
+                @if (r.status !== 'Paid') { <button class="edit" (click)="openPay(r)">जमा करें</button> }
+                <button class="view" (click)="openReceipt(r)">Receipt</button>
+                <button class="del" (click)="remove(r)">Delete</button>
+              </td>
+            </tr>
+          } @empty {
+            <tr><td colspan="8" class="empty">कोई fee record नहीं मिला</td></tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+
+  @if (tab === 'structures') {
+    <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap:16px; margin-bottom:16px;">
+      <div style="background:#fff; padding:16px; border-radius:12px; box-shadow:0 1px 4px rgba(0,0,0,.08);">
+        <div class="section-title" style="margin-top:0;">1. Create Fee Structure</div>
+        <div class="grid">
+          <div><label>Class *</label><input [(ngModel)]="structForm.class_name" placeholder="10" /></div>
+          <div>
+            <label>Fee Head *</label>
+            <select [(ngModel)]="structForm.fee_head">
+              @for (fh of feeHeads; track fh) { <option [value]="fh">{{ fh }}</option> }
+            </select>
+          </div>
+          <div><label>Title *</label><input [(ngModel)]="structForm.title" placeholder="Monthly Tuition Fee" /></div>
+          <div>
+            <label>Cycle / Frequency</label>
+            <select [(ngModel)]="structForm.frequency">
+              <option>One-Time</option><option>Monthly</option><option>Quarterly</option><option>Half-Yearly</option><option>Annual</option>
+            </select>
+          </div>
+          <div><label>Amount (₹) *</label><input type="number" min="1" [(ngModel)]="structForm.amount" /></div>
+          <div style="display:flex; align-items:end;"><button class="primary" (click)="addStructure()">+ Add Structure</button></div>
+        </div>
+      </div>
+
+      <div style="background:#fff; padding:16px; border-radius:12px; box-shadow:0 1px 4px rgba(0,0,0,.08);">
+        <div class="section-title" style="margin-top:0;">2. Bulk Generate Class Fees</div>
+        <div class="grid">
+          <div><label>Class *</label><input [(ngModel)]="genForm.class_name" placeholder="10" /></div>
+          <div>
+            <label>Fee Structure *</label>
+            <select [(ngModel)]="genForm.structure_id">
+              @for (st of structures; track st.id) {
+                <option [value]="st.id">{{ st.class_name }} — {{ st.title }} ({{ money(st.amount) }})</option>
+              }
+            </select>
+          </div>
+          <div><label>Term / Month</label><input [(ngModel)]="genForm.term" placeholder="April 2026 / Q1" /></div>
+          <div><label>Due Date</label><input type="date" [(ngModel)]="genForm.due_date" /></div>
+          <div class="full" style="display:flex; justify-content:flex-end;"><button class="primary" (click)="generateClassFees()">Generate for All Active Students</button></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Class</th><th>Fee Head</th><th>Title</th><th>Cycle</th><th class="num">Amount</th><th>Action</th></tr></thead>
+        <tbody>
+          @for (st of structures; track st.id) {
+            <tr>
+              <td><strong>{{ st.class_name }}</strong></td><td>{{ st.fee_head }}</td><td>{{ st.title }}</td>
+              <td>{{ st.frequency }}</td><td class="num">{{ money(st.amount) }}</td>
+              <td><button class="del" (click)="deleteStructure(st.id)">Delete</button></td>
+            </tr>
+          } @empty {
+            <tr><td colspan="6" class="empty">कोई fee structure नहीं बनी है</td></tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+
+  @if (tab === 'expenses') {
+    <div style="background:#fff; padding:16px; border-radius:12px; margin-bottom:16px; box-shadow:0 1px 4px rgba(0,0,0,.08);">
+      <div class="section-title" style="margin-top:0;">Add School Expense</div>
+      <div class="grid-3">
+        <div>
+          <label>Category *</label>
+          <select [(ngModel)]="expForm.category">
+            <option>Salary & Staff</option><option>Electricity & Utilities</option><option>Maintenance</option>
+            <option>Transport & Fuel</option><option>Stationery & Lab</option><option>Events & Sports</option><option>Other</option>
+          </select>
+        </div>
+        <div><label>Title *</label><input [(ngModel)]="expForm.title" placeholder="जैसे Electricity Bill / Bus Diesel" /></div>
+        <div><label>Amount (₹) *</label><input type="number" min="1" [(ngModel)]="expForm.amount" /></div>
+        <div><label>Date *</label><input type="date" [(ngModel)]="expForm.expense_date" /></div>
+        <div>
+          <label>Payment Mode</label>
+          <select [(ngModel)]="expForm.payment_mode"><option>Cash</option><option>UPI</option><option>Bank Transfer</option><option>Cheque</option></select>
+        </div>
+        <div><label>Vendor / Paid To</label><input [(ngModel)]="expForm.vendor" /></div>
+        <div><label>Voucher No</label><input [(ngModel)]="expForm.voucher_no" /></div>
+        <div style="display:flex; align-items:end;"><button class="primary" (click)="addExpense()">+ Save Expense</button></div>
+      </div>
+    </div>
+
+    <div class="bar">
+      <div><label>Month</label><input type="month" [(ngModel)]="expMonthFilter" (change)="loadExpenses()" /></div>
+      <div>
+        <label>Category</label>
+        <select [(ngModel)]="expCatFilter" (change)="loadExpenses()">
+          <option value="">सभी</option>
+          <option>Salary & Staff</option><option>Electricity & Utilities</option><option>Maintenance</option>
+          <option>Transport & Fuel</option><option>Stationery & Lab</option><option>Events & Sports</option><option>Other</option>
+        </select>
+      </div>
+      <div style="margin-left:auto; font-weight:700; color:#dc2626;">Total Expenses: {{ money(totalExpenses()) }}</div>
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Date</th><th>Category</th><th>Title</th><th>Vendor / Voucher</th><th>Mode</th><th class="num">Amount</th><th>Action</th></tr></thead>
+        <tbody>
+          @for (ex of expenses; track ex.id) {
+            <tr>
+              <td>{{ ex.expense_date }}</td><td>{{ ex.category }}</td><td><strong>{{ ex.title }}</strong></td>
+              <td>{{ ex.vendor || '—' }} {{ ex.voucher_no ? '(' + ex.voucher_no + ')' : '' }}</td>
+              <td>{{ ex.payment_mode }}</td><td class="num">{{ money(ex.amount) }}</td>
+              <td><button class="del" (click)="deleteExpense(ex.id)">Delete</button></td>
+            </tr>
+          } @empty {
+            <tr><td colspan="7" class="empty">कोई expense record नहीं मिला</td></tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
 
   @if (modal === 'add') {
     <div class="overlay">
-      <div class="modal">
-        <h3>नई Fee</h3>
-        <label>Student *</label>
-        <select [(ngModel)]="form.student_id" [class.invalid]="errors.student_id">
-          @for (s of students; track s.id) {
-            <option [ngValue]="s.id">{{ s.roll_no }} - {{ s.name }} ({{ s.class }})</option>
+      <div class="modal" [class.broad]="formMode === 'broad'">
+        <div class="modal-head">
+          <h3>नई Fee</h3>
+          <div class="mode-toggle">
+            <button type="button" [class.active]="formMode === 'short'" (click)="formMode = 'short'">Short Form</button>
+            <button type="button" [class.active]="formMode === 'broad'" (click)="formMode = 'broad'">Broad Form</button>
+          </div>
+        </div>
+        <div [class]="formMode === 'broad' ? 'grid-3' : 'grid'">
+          <div class="full">
+            <label>Student *</label>
+            <select [(ngModel)]="form.student_id" [class.invalid]="errors.student_id">
+              @for (s of students; track s.id) {
+                <option [ngValue]="s.id">{{ s.roll_no }} - {{ s.name }} ({{ s.class }} {{ s.section }})</option>
+              }
+            </select>
+          </div>
+          @if (formMode === 'broad') {
+            <div>
+              <label>Fee Head</label>
+              <select [(ngModel)]="form.category">
+                @for (fh of feeHeads; track fh) { <option [value]="fh">{{ fh }}</option> }
+              </select>
+            </div>
           }
-        </select>
-        @if (errors.student_id) { <small class="ferr">{{ errors.student_id }}</small> }
-        <label>Fee का नाम * (जैसे Tuition Fee)</label>
-        <input [(ngModel)]="form.title" [class.invalid]="errors.title" />
-        @if (errors.title) { <small class="ferr">{{ errors.title }}</small> }
-        <label>रकम (₹) *</label>
-        <input type="number" min="1" [(ngModel)]="form.amount" [class.invalid]="errors.amount" />
-        @if (errors.amount) { <small class="ferr">{{ errors.amount }}</small> }
-        <label>आख़िरी तारीख</label>
-        <input type="date" [(ngModel)]="form.due_date" />
+          <div><label>Fee का नाम *</label><input [(ngModel)]="form.title" [class.invalid]="errors.title" />@if (errors.title) { <small class="ferr">{{ errors.title }}</small> }</div>
+          <div><label>रकम (₹) *</label><input type="number" min="1" [(ngModel)]="form.amount" [class.invalid]="errors.amount" />@if (errors.amount) { <small class="ferr">{{ errors.amount }}</small> }</div>
+          @if (formMode === 'broad') {
+            <div><label>Academic Year</label><input [(ngModel)]="form.academic_year" /></div>
+            <div><label>Term / Month</label><input [(ngModel)]="form.term" /></div>
+            <div><label>Discount (₹)</label><input type="number" min="0" [(ngModel)]="form.discount" /></div>
+            <div><label>Late Fine (₹)</label><input type="number" min="0" [(ngModel)]="form.late_fine" /></div>
+          }
+          <div><label>आख़िरी तारीख</label><input type="date" [(ngModel)]="form.due_date" /></div>
+          @if (formMode === 'broad') {
+            <div class="full"><label>Remarks</label><textarea [(ngModel)]="form.remarks"></textarea></div>
+          }
+        </div>
         @if (error) { <div class="error">{{ error }}</div> }
         <div class="actions">
           <button (click)="close()">रद्द करें</button>
-          <button class="primary" (click)="saveAdd()">Save</button>
+          <button class="primary" (click)="saveAdd()">Save Fee</button>
         </div>
       </div>
     </div>
@@ -75,9 +253,15 @@
       <div class="modal">
         <h3>{{ current.name }} - {{ current.title }}</h3>
         <p>बाकी रकम: <b>{{ money(balance(current)) }}</b></p>
-        <label>अभी जमा रकम (₹)</label>
-        <input type="number" min="1" [max]="balance(current)" [(ngModel)]="form.amount" [class.invalid]="errors.amount" />
-        @if (errors.amount) { <small class="ferr">{{ errors.amount }}</small> }
+        <div class="grid">
+          <div><label>अभी जमा रकम (₹) *</label><input type="number" min="1" [max]="balance(current)" [(ngModel)]="form.amount" [class.invalid]="errors.amount" />@if (errors.amount) { <small class="ferr">{{ errors.amount }}</small> }</div>
+          <div>
+            <label>Payment Mode</label>
+            <select [(ngModel)]="form.payment_mode"><option>Cash</option><option>UPI</option><option>Bank Transfer</option><option>Cheque</option><option>Card</option></select>
+          </div>
+          <div class="full"><label>Transaction / Ref No</label><input [(ngModel)]="form.transaction_ref" /></div>
+          <div class="full"><label>Remarks</label><input [(ngModel)]="form.remarks" /></div>
+        </div>
         @if (error) { <div class="error">{{ error }}</div> }
         <div class="actions">
           <button (click)="close()">रद्द करें</button>
@@ -89,20 +273,31 @@
 
   @if (modal === 'receipt') {
     <div class="overlay">
-      <div class="modal receipt">
+      <div class="modal receipt broad">
         <h3 class="rt">Fee Receipt</h3>
-        <p class="rsub">Receipt no: {{ receiptNo(current.id) }}</p>
+        <p class="rsub">Receipt no: {{ receiptNo(current) }}</p>
         <dl>
-          <dt>Student</dt><dd>{{ current.name }}</dd>
-          <dt>Roll No / Class</dt><dd>{{ current.roll_no }} / {{ current.class }} {{ current.section }}</dd>
-          <dt>Guardian</dt><dd>{{ current.guardian_name || '—' }}</dd>
-          <dt>Fee</dt><dd>{{ current.title }}</dd>
-          <dt>कुल रकम</dt><dd>{{ money(current.amount) }}</dd>
+          <dt>Student</dt><dd>{{ current.name }} ({{ current.admission_no || current.roll_no }})</dd>
+          <dt>Class</dt><dd>{{ current.class }} {{ current.section }}</dd>
+          <dt>Father / Guardian</dt><dd>{{ current.father_name || current.guardian_name || '—' }}</dd>
+          <dt>Fee / Head</dt><dd>{{ current.title }} ({{ current.category || 'Tuition Fee' }})</dd>
+          <dt>कुल देय (Net)</dt><dd>{{ money(netTotal(current)) }}</dd>
           <dt>जमा रकम</dt><dd>{{ money(current.paid_amount) }}</dd>
           <dt>बाकी</dt><dd>{{ money(balance(current)) }}</dd>
           <dt>Status</dt><dd>{{ current.status }}</dd>
-          <dt>आख़िरी भुगतान</dt><dd>{{ current.paid_date || '—' }}</dd>
+          <dt>Last Mode</dt><dd>{{ current.payment_mode || '—' }} {{ current.transaction_ref ? '(' + current.transaction_ref + ')' : '' }}</dd>
         </dl>
+        @if (current.payments?.length) {
+          <div class="section-title">Payment History</div>
+          <table>
+            <thead><tr><th>Receipt</th><th>Date</th><th>Mode</th><th>Ref</th><th class="num">Amount</th></tr></thead>
+            <tbody>
+              @for (p of current.payments; track p.id) {
+                <tr><td>{{ p.receipt_no }}</td><td>{{ p.paid_date }}</td><td>{{ p.payment_mode }}</td><td>{{ p.transaction_ref || '—' }}</td><td class="num">{{ money(p.amount) }}</td></tr>
+              }
+            </tbody>
+          </table>
+        }
         <div class="actions noprint">
           <button (click)="close()">बंद करें</button>
           <button class="primary" (click)="print()">Print करें</button>

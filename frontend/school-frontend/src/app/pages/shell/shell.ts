@@ -12,10 +12,15 @@ export class Shell {
   admin: any;
   menu = [
     { label: 'Dashboard', link: '/dashboard' },
-    { label: 'Students', link: '/students' },
-    { label: 'Teachers', link: '/teachers' },
-    { label: 'Attendance', link: '/attendance' },
-    { label: 'Fees', link: '/fees' },
+    { label: 'Students & Admissions', link: '/students' },
+    { label: 'Teachers & Staff', link: '/teachers' },
+    { label: 'Classes & Subjects', link: '/classes' },
+    { label: 'Academic Sessions', link: '/sessions' },
+    { label: 'Attendance & Leaves', link: '/attendance' },
+    { label: 'Fees & Accounting', link: '/fees' },
+    { label: 'Exams & Results', link: '/exams' },
+    { label: 'Timetable', link: '/timetable' },
+    { label: 'Notices', link: '/notices' },
   ];
 
   constructor(private auth: AuthService, private router: Router) {

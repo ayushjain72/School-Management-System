@@ -1,66 +1,212 @@
 <div class="page">
-  <div class="head"><h2>Attendance</h2></div>
+  <div class="head"><h2>Attendance & Leave Management</h2></div>
 
-  <div class="tabs">
-    <button [class.on]="tab === 'mark'" (click)="setTab('mark')">आज की हाज़िरी</button>
-    <button [class.on]="tab === 'report'" (click)="setTab('report')">महीने की report</button>
+  <div class="mode-toggle" style="margin-bottom: 16px; flex-wrap: wrap;">
+    <button [class.active]="tab === 'mark'" (click)="setTab('mark')">Student Daily</button>
+    <button [class.active]="tab === 'report'" (click)="setTab('report')">Student Report</button>
+    <button [class.active]="tab === 'staff'" (click)="setTab('staff')">Staff Daily</button>
+    <button [class.active]="tab === 'staffReport'" (click)="setTab('staffReport')">Staff Report</button>
+    <button [class.active]="tab === 'leaves'" (click)="setTab('leaves')">Leave Requests</button>
   </div>
 
-  <div class="bar">
-    @if (tab === 'mark') {
-      <div><label>तारीख</label><input type="date" [(ngModel)]="date" /></div>
-    } @else {
-      <div><label>महीना</label><input type="month" [(ngModel)]="month" /></div>
-    }
-    <div><label>Class (खाली = सभी)</label><input [(ngModel)]="cls" placeholder="जैसे 5" /></div>
-    <button class="primary" (click)="load()">दिखाएं</button>
-  </div>
+  @if (tab !== 'leaves') {
+    <div class="bar">
+      @if (tab === 'mark' || tab === 'staff') {
+        <div><label>तारीख</label><input type="date" [(ngModel)]="date" /></div>
+      } @else {
+        <div><label>महीना</label><input type="month" [(ngModel)]="month" /></div>
+      }
+      @if (tab === 'mark' || tab === 'report') {
+        <div><label>Class</label><input [(ngModel)]="cls" placeholder="जैसे 5" style="max-width:110px;" /></div>
+        <div><label>Section</label><input [(ngModel)]="sec" placeholder="A" style="max-width:90px;" /></div>
+      }
+      @if (tab === 'staff') {
+        <div>
+          <label>Category</label>
+          <select [(ngModel)]="staffCat">
+            <option value="">सभी</option>
+            <option>Teacher</option><option>Principal</option><option>Accountant</option>
+            <option>Librarian</option><option>Administrative Staff</option><option>Support Staff</option>
+          </select>
+        </div>
+      }
+      <button class="primary" (click)="load()">दिखाएं</button>
+      @if (tab === 'report') {
+        <button (click)="exportCsv('student')">Download CSV</button>
+      }
+      @if (tab === 'staffReport') {
+        <button (click)="exportCsv('staff')">Download CSV</button>
+      }
+    </div>
+  }
+
+  @if (message) { <div class="success" style="margin-bottom:12px;">{{ message }}</div> }
+  @if (error) { <div class="error" style="margin-bottom:12px;">{{ error }}</div> }
 
   @if (tab === 'mark') {
     <div class="table-wrap">
       <table>
-        <thead><tr><th>Roll No</th><th>नाम</th><th>Class</th><th>Status</th></tr></thead>
+        <thead><tr><th>Roll No</th><th>नाम</th><th>Class</th><th>Status</th><th>Remarks</th></tr></thead>
         <tbody>
           @for (r of rows; track r.id) {
             <tr>
               <td>{{ r.roll_no }}</td>
-              <td>{{ r.name }}</td>
+              <td><strong>{{ r.name }}</strong></td>
               <td>{{ r.class }} {{ r.section }}</td>
-              <td class="radios">
-                <label><input type="radio" [name]="'s' + r.id" value="Present" [(ngModel)]="r.status" /> Present</label>
-                <label><input type="radio" [name]="'s' + r.id" value="Absent" [(ngModel)]="r.status" /> Absent</label>
-                <label><input type="radio" [name]="'s' + r.id" value="Late" [(ngModel)]="r.status" /> Late</label>
+              <td>
+                <select [(ngModel)]="r.status" style="padding:6px 10px; border-radius:6px; border:1px solid #d1d5db;">
+                  @for (st of statuses; track st) { <option [value]="st">{{ st }}</option> }
+                </select>
               </td>
+              <td><input [(ngModel)]="r.remarks" placeholder="Note / Reason" style="padding:6px 10px; border-radius:6px; border:1px solid #d1d5db;" /></td>
             </tr>
           } @empty {
-            <tr><td colspan="4" class="empty">कोई student नहीं मिला</td></tr>
+            <tr><td colspan="5" class="empty">कोई student नहीं मिला</td></tr>
           }
         </tbody>
       </table>
     </div>
-
     @if (rows.length) {
       <div class="actions">
-        @if (message) { <span class="msg">{{ message }}</span> }
         <button (click)="allPresent()">सभी Present करें</button>
-        <button class="primary" (click)="save()">Attendance सेव करें</button>
+        <button class="primary" (click)="save()">Save Student Attendance</button>
       </div>
     }
-  } @else {
+  }
+
+  @if (tab === 'report') {
     <div class="table-wrap">
       <table>
         <thead>
-          <tr><th>Roll No</th><th>नाम</th><th>Class</th><th class="num">Present</th><th class="num">Absent</th><th class="num">Late</th><th class="num">कुल दिन</th><th class="num">उपस्थिति %</th></tr>
+          <tr><th>Roll No</th><th>नाम</th><th>Class</th><th class="num">Present</th><th class="num">Absent</th><th class="num">Late</th><th class="num">Half Day</th><th class="num">Leave</th><th class="num">Total</th><th class="num">%</th><th>Alert</th></tr>
         </thead>
         <tbody>
           @for (r of report; track r.id) {
             <tr>
-              <td>{{ r.roll_no }}</td><td>{{ r.name }}</td><td>{{ r.class }}</td>
+              <td>{{ r.roll_no }}</td><td><strong>{{ r.name }}</strong></td><td>{{ r.class }} {{ r.section }}</td>
               <td class="num">{{ r.present }}</td><td class="num">{{ r.absent }}</td><td class="num">{{ r.late }}</td>
-              <td class="num">{{ r.total }}</td><td class="num">{{ percent(r) }}</td>
+              <td class="num">{{ r.half_day }}</td><td class="num">{{ r.on_leave }}</td>
+              <td class="num">{{ r.total }}</td>
+              <td class="num"><strong>{{ r.percentage !== null ? r.percentage + '%' : '—' }}</strong></td>
+              <td>
+                @if (r.low_attendance) {
+                  <span class="badge Urgent">Low (&lt;75%)</span>
+                } @else if (r.percentage !== null) {
+                  <span class="badge Active">Good</span>
+                }
+              </td>
             </tr>
           } @empty {
-            <tr><td colspan="8" class="empty">कोई student नहीं मिला</td></tr>
+            <tr><td colspan="11" class="empty">कोई student नहीं मिला</td></tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+
+  @if (tab === 'staff') {
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>ID / नाम</th><th>Category</th><th>Status</th><th>Check In</th><th>Check Out</th><th>Late (min)</th><th>Early Out (min)</th><th>Remarks</th></tr></thead>
+        <tbody>
+          @for (r of staffRows; track r.id) {
+            <tr>
+              <td><strong>{{ r.name }}</strong><div style="font-size:11px;color:#6b7280;">{{ r.employee_id || '' }}</div></td>
+              <td>{{ r.category || 'Teacher' }}</td>
+              <td>
+                <select [(ngModel)]="r.status" style="padding:6px 8px; border-radius:6px; border:1px solid #d1d5db;">
+                  @for (st of statuses; track st) { <option [value]="st">{{ st }}</option> }
+                </select>
+              </td>
+              <td><input type="time" [(ngModel)]="r.check_in" style="padding:5px;border:1px solid #d1d5db;border-radius:6px;" /></td>
+              <td><input type="time" [(ngModel)]="r.check_out" style="padding:5px;border:1px solid #d1d5db;border-radius:6px;" /></td>
+              <td><input type="number" min="0" [(ngModel)]="r.late_minutes" style="width:65px;padding:5px;border:1px solid #d1d5db;border-radius:6px;" /></td>
+              <td><input type="number" min="0" [(ngModel)]="r.early_leave_minutes" style="width:65px;padding:5px;border:1px solid #d1d5db;border-radius:6px;" /></td>
+              <td><input [(ngModel)]="r.remarks" placeholder="Note" style="padding:5px;border:1px solid #d1d5db;border-radius:6px;" /></td>
+            </tr>
+          } @empty {
+            <tr><td colspan="8" class="empty">कोई staff नहीं मिला</td></tr>
+          }
+        </tbody>
+      </table>
+    </div>
+    @if (staffRows.length) {
+      <div class="actions">
+        <button (click)="allStaffPresent()">सभी Present करें</button>
+        <button class="primary" (click)="saveStaff()">Save Staff Attendance</button>
+      </div>
+    }
+  }
+
+  @if (tab === 'staffReport') {
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Emp ID</th><th>नाम</th><th>Category</th><th class="num">Present</th><th class="num">Absent</th><th class="num">Late</th><th class="num">Half Day</th><th class="num">Leave</th><th class="num">Late Mins</th><th class="num">Total</th></tr></thead>
+        <tbody>
+          @for (r of staffReport; track r.id) {
+            <tr>
+              <td>{{ r.employee_id || '—' }}</td><td><strong>{{ r.name }}</strong></td><td>{{ r.category || 'Teacher' }}</td>
+              <td class="num">{{ r.present }}</td><td class="num">{{ r.absent }}</td><td class="num">{{ r.late }}</td>
+              <td class="num">{{ r.half_day }}</td><td class="num">{{ r.on_leave }}</td>
+              <td class="num">{{ r.total_late_minutes }}</td><td class="num">{{ r.total }}</td>
+            </tr>
+          } @empty {
+            <tr><td colspan="10" class="empty">कोई staff report नहीं मिली</td></tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+
+  @if (tab === 'leaves') {
+    <div style="background:#fff; padding:16px; border-radius:12px; margin-bottom:16px; box-shadow:0 1px 4px rgba(0,0,0,.08);">
+      <div class="section-title" style="margin-top:0;">New Leave Application</div>
+      <div class="grid-3">
+        <div>
+          <label>Person Type</label>
+          <select [(ngModel)]="leaveForm.person_type" (change)="leaveForm.person_id = leaveForm.person_type === 'Student' ? studentsList[0]?.id : teachersList[0]?.id">
+            <option value="Student">Student</option><option value="Staff">Staff / Teacher</option>
+          </select>
+        </div>
+        <div>
+          <label>Select Person</label>
+          <select [(ngModel)]="leaveForm.person_id">
+            @if (leaveForm.person_type === 'Student') {
+              @for (s of studentsList; track s.id) { <option [value]="s.id">{{ s.roll_no }} - {{ s.name }} ({{ s.class }})</option> }
+            } @else {
+              @for (t of teachersList; track t.id) { <option [value]="t.id">{{ t.name }} ({{ t.category || 'Teacher' }})</option> }
+            }
+          </select>
+        </div>
+        <div><label>From Date</label><input type="date" [(ngModel)]="leaveForm.from_date" /></div>
+        <div><label>To Date</label><input type="date" [(ngModel)]="leaveForm.to_date" /></div>
+        <div class="full"><label>Reason</label><input [(ngModel)]="leaveForm.reason" placeholder="अवकाश का कारण..." /></div>
+      </div>
+      <div class="actions"><button class="primary" (click)="submitLeave()">Submit Leave</button></div>
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Type</th><th>नाम</th><th>Dates</th><th>Reason</th><th>Status</th><th>Action</th></tr></thead>
+        <tbody>
+          @for (l of leaves; track l.id) {
+            <tr>
+              <td>{{ l.person_type }}</td>
+              <td><strong>{{ l.person_name || l.person_id }}</strong></td>
+              <td>{{ l.from_date }} → {{ l.to_date }}</td>
+              <td>{{ l.reason }}</td>
+              <td><span class="badge" [class]="'badge ' + l.status">{{ l.status }}</span></td>
+              <td>
+                @if (l.status === 'Pending') {
+                  <button class="view" (click)="updateLeave(l.id, 'Approved')">Approve</button>
+                  <button class="del" (click)="updateLeave(l.id, 'Rejected')">Reject</button>
+                } @else {
+                  <small>{{ l.approved_by || '—' }}</small>
+                }
+              </td>
+            </tr>
+          } @empty {
+            <tr><td colspan="6" class="empty">कोई leave request नहीं है</td></tr>
           }
         </tbody>
       </table>

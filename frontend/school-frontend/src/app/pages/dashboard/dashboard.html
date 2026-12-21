@@ -1,5 +1,21 @@
 <div class="page">
-  <h2>Dashboard</h2>
+  <div class="head">
+    <div>
+      <h2>School ERP Dashboard</h2>
+      @if (hoveredTip) { <small style="color:#4f46e5; font-weight:600;">{{ hoveredTip }}</small> }
+    </div>
+    <div class="quick-links">
+      <a routerLink="/students">+ Admission</a>
+      <a routerLink="/teachers">+ Staff</a>
+      <a routerLink="/classes">Classes</a>
+      <a routerLink="/sessions">Sessions</a>
+      <a routerLink="/attendance">Attendance</a>
+      <a routerLink="/fees">Fees & Accounts</a>
+      <a routerLink="/exams">Exams</a>
+      <a routerLink="/notices">Notices</a>
+    </div>
+  </div>
+
   <section class="cards">
     @for (c of cards; track c.title) {
       <div class="card" [style.border-top-color]="c.color">
@@ -7,5 +23,144 @@
         <h1>{{ c.value }}</h1>
       </div>
     }
+  </section>
+
+  @if (data?.charts) {
+    <section class="charts">
+      <!-- 1. Monthly Admissions -->
+      <div class="panel">
+        <div class="panel-head"><h3>Monthly Admissions</h3><small>Last 6 months</small></div>
+        @if (data.charts.monthlyAdmissions.length) {
+          <div class="vbars">
+            @for (m of data.charts.monthlyAdmissions; track m.month) {
+              <div class="vbar-col" (mouseenter)="hoveredTip = m.month + ': ' + m.count + ' admissions'" (mouseleave)="hoveredTip = ''">
+                <span class="vbar-val">{{ m.count }}</span>
+                <div class="vbar" [style.height.%]="barPct(m.count, maxVal(data.charts.monthlyAdmissions, ['count']))" style="background:#4f46e5;"></div>
+                <span class="vbar-lbl">{{ m.month }}</span>
+              </div>
+            }
+          </div>
+        } @else { <p class="muted">No admission data yet</p> }
+      </div>
+
+      <!-- 2. Revenue vs Expenses -->
+      <div class="panel">
+        <div class="panel-head"><h3>Revenue vs Expenses</h3><small>Monthly comparison</small></div>
+        @if (data.charts.monthlyFinance.length) {
+          <div class="vbars">
+            @for (f of data.charts.monthlyFinance; track f.month) {
+              <div class="vbar-col" (mouseenter)="hoveredTip = f.month + ' — Revenue: ' + money(f.revenue) + ' | Expenses: ' + money(f.expenses)" (mouseleave)="hoveredTip = ''">
+                <div style="display:flex; gap:4px; align-items:end; height:110px; width:100%; justify-content:center;">
+                  <div class="vbar" style="width:14px; background:#16a34a;" [style.height.%]="barPct(f.revenue, maxVal(data.charts.monthlyFinance, ['revenue','expenses']))"></div>
+                  <div class="vbar" style="width:14px; background:#e11d48;" [style.height.%]="barPct(f.expenses, maxVal(data.charts.monthlyFinance, ['revenue','expenses']))"></div>
+                </div>
+                <span class="vbar-lbl">{{ f.month }}</span>
+              </div>
+            }
+          </div>
+          <div style="display:flex; gap:14px; font-size:12px; margin-top:8px;">
+            <span><i class="dot" style="background:#16a34a;"></i> Revenue</span>
+            <span><i class="dot" style="background:#e11d48;"></i> Expenses</span>
+          </div>
+        } @else { <p class="muted">No revenue/expense entries yet</p> }
+      </div>
+
+      <!-- 3. Attendance Percentage Trend -->
+      <div class="panel">
+        <div class="panel-head"><h3>Attendance % Trend</h3><small>Recent days</small></div>
+        @if (data.charts.attendanceTrend.length) {
+          <svg viewBox="0 0 300 115" style="width:100%; height:130px;">
+            <line x1="20" y1="15" x2="280" y2="15" stroke="#e5e7eb" stroke-dasharray="3" />
+            <line x1="20" y1="55" x2="280" y2="55" stroke="#e5e7eb" stroke-dasharray="3" />
+            <line x1="20" y1="95" x2="280" y2="95" stroke="#d1d5db" />
+            <polyline fill="none" stroke="#d97706" stroke-width="3" [attr.points]="attendancePoints()" />
+            @for (pt of data.charts.attendanceTrend; track pt.label; let i = $index) {
+              <circle
+                [attr.cx]="data.charts.attendanceTrend.length === 1 ? 150 : 20 + (i * 260) / (data.charts.attendanceTrend.length - 1)"
+                [attr.cy]="95 - pt.pct * 0.8"
+                r="4"
+                fill="#d97706"
+                (mouseenter)="hoveredTip = pt.label + ': ' + pt.pct + '% attendance'"
+                (mouseleave)="hoveredTip = ''"
+              />
+              <text
+                [attr.x]="data.charts.attendanceTrend.length === 1 ? 150 : 20 + (i * 260) / (data.charts.attendanceTrend.length - 1)"
+                y="110"
+                text-anchor="middle"
+                font-size="9"
+                fill="#6b7280">{{ pt.label }}</text>
+            }
+          </svg>
+        } @else { <p class="muted">No attendance records yet</p> }
+      </div>
+
+      <!-- 4. Class-wise Student Distribution -->
+      <div class="panel">
+        <div class="panel-head"><h3>Class-wise Students</h3><small>Active distribution</small></div>
+        @for (c of data.charts.classDistribution; track c.label) {
+          <div class="hbar-row" (mouseenter)="hoveredTip = 'Class ' + c.label + ': ' + c.count + ' students'" (mouseleave)="hoveredTip = ''">
+            <span class="hbar-lbl">Class {{ c.label }}</span>
+            <div class="hbar-track"><div class="hbar-fill" [style.width.%]="barPct(c.count, maxVal(data.charts.classDistribution, ['count']))" style="background:#0284c7;"></div></div>
+            <span class="hbar-val">{{ c.count }}</span>
+          </div>
+        } @empty { <p class="muted">No active students</p> }
+      </div>
+
+      <!-- 5. Fee Collection by Head -->
+      <div class="panel">
+        <div class="panel-head"><h3>Fee Collection by Head</h3><small>Collected vs Pending</small></div>
+        @for (fc of data.charts.feeByCategory; track fc.label) {
+          <div class="hbar-row" (mouseenter)="hoveredTip = fc.label + ' — Collected: ' + money(fc.collected) + ' | Pending: ' + money(fc.pending)" (mouseleave)="hoveredTip = ''">
+            <span class="hbar-lbl" style="width:95px;">{{ fc.label }}</span>
+            <div class="hbar-track">
+              <div class="hbar-fill" [style.width.%]="barPct(fc.collected, maxVal(data.charts.feeByCategory, ['collected','pending']))" style="background:#16a34a;"></div>
+            </div>
+            <span class="hbar-val">{{ money(fc.collected) }}</span>
+          </div>
+        } @empty { <p class="muted">No fee records yet</p> }
+      </div>
+    </section>
+  }
+
+  <section class="panels">
+    <div class="panel">
+      <div class="panel-head"><h3>Recent Admissions</h3><a routerLink="/students">सभी देखें →</a></div>
+      @for (s of data?.recentAdmissions || []; track s.id) {
+        <div class="row">
+          <div><strong>{{ s.name }}</strong><small>{{ s.admission_no || s.roll_no }} · Class {{ s.class }} {{ s.section }}</small></div>
+          <span class="tag">{{ s.admission_status || 'Enrolled' }}</span>
+        </div>
+      } @empty { <p class="muted">कोई admission नहीं</p> }
+    </div>
+
+    <div class="panel">
+      <div class="panel-head"><h3>Recent Fee Payments</h3><a routerLink="/fees">सभी देखें →</a></div>
+      @for (p of data?.recentPayments || []; track p.id) {
+        <div class="row">
+          <div><strong>{{ p.student_name }} ({{ p.class }})</strong><small>{{ p.title }} · {{ p.payment_mode || 'Cash' }} · {{ p.paid_date }}</small></div>
+          <span class="tag" style="background:#dcfce7; color:#166534;">{{ money(p.paid_amount) }}</span>
+        </div>
+      } @empty { <p class="muted">कोई payment नहीं</p> }
+    </div>
+
+    <div class="panel">
+      <div class="panel-head"><h3>Upcoming Examinations</h3><a routerLink="/exams">सभी देखें →</a></div>
+      @for (e of data?.upcomingExams || []; track e.id) {
+        <div class="row">
+          <div><strong>{{ e.name }} — {{ e.subject }}</strong><small>Class {{ e.class }} · Max {{ e.max_marks }}</small></div>
+          <span class="tag">{{ e.exam_date || 'TBD' }}</span>
+        </div>
+      } @empty { <p class="muted">कोई exam नहीं</p> }
+    </div>
+
+    <div class="panel">
+      <div class="panel-head"><h3>Notices & Upcoming Events</h3><a routerLink="/notices">सभी देखें →</a></div>
+      @for (n of data?.recentNotices || []; track n.id) {
+        <div class="row">
+          <div><strong>{{ n.title }}</strong><small>{{ n.category }} · {{ n.audience }} · {{ n.publish_date }}</small></div>
+          <span class="tag" [class]="'tag ' + n.priority">{{ n.priority }}</span>
+        </div>
+      } @empty { <p class="muted">कोई notice नहीं</p> }
+    </div>
   </section>
 </div>

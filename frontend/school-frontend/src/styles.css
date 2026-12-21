@@ -8,3 +8,9 @@ body { margin: 0; font-family: "Segoe UI", "Nirmala UI", system-ui, sans-serif; 
 
 .ferr { display: block; color: #b91c1c; font-size: 12px; margin-top: 3px; }
 .invalid { border-color: #dc2626 !important; }
+.profile-section { margin-bottom: 16px; }
+.profile-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; background: #f9fafb; padding: 12px; border-radius: 10px; }
+.profile-item small { display: block; color: #6b7280; font-size: 11px; text-transform: uppercase; }
+.profile-item span { font-size: 14px; font-weight: 500; color: #111827; }
+@media (max-width: 760px) { .profile-grid { grid-template-columns: 1fr 1fr; } }
+@media (max-width: 600px) { .profile-grid { grid-template-columns: 1fr; } }

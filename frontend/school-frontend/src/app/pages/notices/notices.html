@@ -1,0 +1,81 @@
+<div class="page">
+  <div class="head">
+    <h2>Notices & Announcements</h2>
+    <button class="primary" (click)="openAdd()">+ नया Notice</button>
+  </div>
+
+  <div class="filters">
+    <input class="search" [(ngModel)]="search" (input)="load()" placeholder="Notice खोजें..." />
+    <select class="filter-select" [(ngModel)]="categoryFilter" (change)="load()">
+      <option value="">सभी Category</option>
+      <option>General</option><option>Exam</option><option>Holiday</option><option>Fee</option><option>Event</option><option>Urgent</option>
+    </select>
+    <select class="filter-select" [(ngModel)]="audienceFilter" (change)="load()">
+      <option value="">सभी Audience</option>
+      <option>All</option><option>Students</option><option>Teachers</option><option>Parents</option>
+    </select>
+  </div>
+
+  <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 16px;">
+    @for (n of notices; track n.id) {
+      <div style="background: #fff; border-radius: 12px; padding: 18px; box-shadow: 0 1px 4px rgba(0,0,0,.08); display: flex; flex-direction: column; gap: 10px;">
+        <div style="display: flex; justify-content: space-between; align-items: start; gap: 8px;">
+          <strong style="font-size: 16px;">{{ n.title }}</strong>
+          <span class="badge" [class]="'badge ' + n.priority">{{ n.priority }}</span>
+        </div>
+        <div style="display: flex; gap: 8px; flex-wrap: wrap; font-size: 12px; color: #6b7280;">
+          <span class="badge General">{{ n.category }}</span>
+          <span>Audience: <b>{{ n.audience }}</b></span>
+          <span>Date: {{ n.publish_date || '—' }}</span>
+          @if (n.expiry_date) { <span>Valid till: {{ n.expiry_date }}</span> }
+        </div>
+        <p style="margin: 0; color: #374151; font-size: 14px; white-space: pre-line;">{{ n.description }}</p>
+        <div style="display: flex; justify-content: flex-end; gap: 6px; margin-top: auto;">
+          <button class="edit" (click)="openEdit(n)">Edit</button>
+          <button class="del" (click)="remove(n)">Delete</button>
+        </div>
+      </div>
+    } @empty {
+      <div class="table-wrap empty" style="grid-column: 1 / -1;">कोई notice नहीं मिला</div>
+    }
+  </div>
+
+  @if (showForm) {
+    <div class="overlay">
+      <div class="modal broad">
+        <div class="modal-head">
+          <h3>{{ editId ? 'Notice बदलें' : 'नया Notice' }}</h3>
+        </div>
+        <div class="grid-3">
+          <div class="full"><label>शीर्षक (Title) *</label><input [(ngModel)]="form.title" [class.invalid]="errors.title" />@if (errors.title) { <small class="ferr">{{ errors.title }}</small> }</div>
+          <div>
+            <label>Category</label>
+            <select [(ngModel)]="form.category">
+              <option>General</option><option>Exam</option><option>Holiday</option><option>Fee</option><option>Event</option><option>Urgent</option>
+            </select>
+          </div>
+          <div>
+            <label>Audience</label>
+            <select [(ngModel)]="form.audience">
+              <option>All</option><option>Students</option><option>Teachers</option><option>Parents</option>
+            </select>
+          </div>
+          <div>
+            <label>Priority</label>
+            <select [(ngModel)]="form.priority">
+              <option>Normal</option><option>Important</option><option>Urgent</option>
+            </select>
+          </div>
+          <div><label>Publish Date</label><input type="date" [(ngModel)]="form.publish_date" /></div>
+          <div><label>Expiry Date</label><input type="date" [(ngModel)]="form.expiry_date" /></div>
+          <div class="full"><label>विवरण (Description) *</label><textarea [(ngModel)]="form.description" style="min-height: 100px;" [class.invalid]="errors.description"></textarea>@if (errors.description) { <small class="ferr">{{ errors.description }}</small> }</div>
+        </div>
+        @if (error) { <div class="error">{{ error }}</div> }
+        <div class="actions">
+          <button (click)="showForm = false">रद्द करें</button>
+          <button class="primary" (click)="save()">Publish Notice</button>
+        </div>
+      </div>
+    </div>
+  }
+</div>

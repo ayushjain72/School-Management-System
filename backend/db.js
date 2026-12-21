@@ -9,7 +9,9 @@ const pool = mysql.createPool({
   user: decodeURIComponent(u.username),
   password: decodeURIComponent(u.password),
   database: u.pathname.slice(1),
-  ssl: { rejectUnauthorized: false },
+  ssl: u.hostname === 'localhost' || u.hostname === '127.0.0.1'
+  ? undefined
+  : { rejectUnauthorized: false },
   waitForConnections: true,
   dateStrings: true,
   connectionLimit: 10,
