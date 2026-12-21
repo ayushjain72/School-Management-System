@@ -21,9 +21,10 @@ router.get('/classes', wrap(async (req, res) => {
              WHERE s.\`class\` = c.class_name AND (COALESCE(c.section, '') = '' OR COALESCE(s.section, '') = COALESCE(c.section, ''))) AS student_count
      FROM classes c
      LEFT JOIN teachers t ON t.id = c.class_teacher_id
-     WHERE c.school_id = ? AND (c.class_name LIKE ? OR COALESCE(c.section, '') LIKE ? OR COALESCE(c.subjects, '') LIKE ?)
+     WHERE c.school_id = ? AND (? = '' OR c.class_name = ?)
+       AND (c.class_name LIKE ? OR COALESCE(c.section, '') LIKE ? OR COALESCE(c.subjects, '') LIKE ?)
      ORDER BY c.display_order ASC, c.class_name, c.section`,
-    [req.schoolId, q, q, q]
+    [req.schoolId, req.query.class_name || '', req.query.class_name || '', q, q, q]
   );
   res.json(rows);
 }));
@@ -128,6 +129,16 @@ router.delete('/sections/:id', wrap(async (req, res) => {
 
 /* ---------- Subjects & Class-Subject Assignments ---------- */
 router.get('/subjects', wrap(async (req, res) => {
+  if (req.user?.role === 'teacher') {
+    const [rows] = await db.query(
+      `SELECT DISTINCT sub.* FROM subjects sub
+       JOIN class_subjects cs ON cs.subject_id = sub.id
+       WHERE sub.school_id = ? AND cs.school_id = ? AND cs.teacher_id = ?
+       ORDER BY sub.name`,
+      [req.schoolId, req.schoolId, req.user.linked_entity_id]
+    );
+    return res.json(rows);
+  }
   const [rows] = await db.query('SELECT * FROM subjects WHERE school_id = ? ORDER BY name', [req.schoolId]);
   res.json(rows);
 }));

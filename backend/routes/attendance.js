@@ -88,15 +88,17 @@ router.get('/report', wrap(async (req, res) => {
 router.get('/staff', wrap(async (req, res) => {
   const date = req.query.date || todayStr();
   const cat = req.query.category || '';
+  const ownStaff = req.user?.role === 'staff' ? req.user.linked_entity_id : null;
   const [rows] = await db.query(
     `SELECT t.id, t.employee_id, t.name, t.category, t.designation, t.department,
             sa.status, sa.check_in, sa.check_out, sa.late_minutes, sa.early_leave_minutes, sa.source, sa.remarks
      FROM teachers t
      LEFT JOIN staff_attendance sa ON sa.teacher_id = t.id AND sa.date = ?
      WHERE t.school_id = ? AND t.status IN ('Active', 'On Leave')
+       AND (? IS NULL OR t.id = ?)
        AND (? = '' OR COALESCE(t.category, 'Teacher') = ?)
      ORDER BY t.category, t.name`,
-    [date, req.schoolId, cat, cat]
+    [date, req.schoolId, ownStaff, ownStaff, cat, cat]
   );
   res.json(rows);
 }));
@@ -109,6 +111,9 @@ router.post('/staff', wrap(async (req, res) => {
   if (date > todayStr()) return res.status(400).json({ message: 'भविष्य की तारीख की attendance नहीं लग सकती' });
   if (records.some((r) => !r.teacher_id || !VALID_STATUSES.includes(r.status))) {
     return res.status(400).json({ message: 'Staff attendance status सही नहीं है' });
+  }
+  if (req.user?.role === 'staff' && records.some((r) => String(r.teacher_id) !== String(req.user.linked_entity_id))) {
+    return res.status(403).json({ message: 'इस कार्य की अनुमति नहीं है (Insufficient permissions)' });
   }
   const values = records.map((r) => [
     req.schoolId,
@@ -199,8 +204,9 @@ router.get('/leaves', wrap(async (req, res) => {
             END AS person_name
      FROM leave_requests lr
      WHERE lr.school_id = ?
+       AND (? IS NULL OR (lr.person_type = 'Staff' AND lr.person_id = ?))
      ORDER BY lr.id DESC`,
-    [req.schoolId]
+    [req.schoolId, req.user?.role === 'staff' ? req.user.linked_entity_id : null, req.user?.role === 'staff' ? req.user.linked_entity_id : null]
   );
   res.json(rows);
 }));
@@ -209,6 +215,9 @@ router.post('/leaves', wrap(async (req, res) => {
   const { person_type, person_id, from_date, to_date, reason } = req.body;
   if (!['Student', 'Staff'].includes(person_type) || !person_id || !DATE.test(from_date || '') || !DATE.test(to_date || '') || !reason) {
     return res.status(400).json({ message: 'सभी leave विवरण ज़रूरी हैं' });
+  }
+  if (req.user?.role === 'staff' && (person_type !== 'Staff' || String(person_id) !== String(req.user.linked_entity_id))) {
+    return res.status(403).json({ message: 'इस कार्य की अनुमति नहीं है (Insufficient permissions)' });
   }
   const [x] = await db.query(
     'INSERT INTO leave_requests (school_id, person_type, person_id, from_date, to_date, reason) VALUES (?, ?, ?, ?, ?, ?)',

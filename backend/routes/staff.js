@@ -15,9 +15,10 @@ const STAFF_FIELDS = [
 ];
 
 const BANK_FIELDS = ['bank_name', 'account_no', 'ifsc_code', 'pan_no', 'salary'];
+const SELF_PROFILE_FIELDS = ['name', 'phone', 'alt_phone', 'emergency_contact', 'address', 'city', 'pincode'];
 
 function canViewRestricted(role) {
-  return ['admin', 'principal', 'accountant'].includes(role || 'admin');
+  return ['admin', 'accountant'].includes(role);
 }
 
 function sanitizeStaff(row, role) {
@@ -114,7 +115,9 @@ router.put('/:id', wrap(async (req, res) => {
   const defaults = { category: 'Teacher', employment_type: 'Permanent', status: 'Active' };
   const allowedFields = canViewRestricted(req.user?.role)
     ? STAFF_FIELDS
-    : STAFF_FIELDS.filter((f) => !BANK_FIELDS.includes(f));
+    : req.user?.role === 'staff'
+      ? SELF_PROFILE_FIELDS
+      : STAFF_FIELDS.filter((f) => !BANK_FIELDS.includes(f));
 
   await db.query(
     `UPDATE teachers SET ${allowedFields.map((f) => `\`${f}\` = ?`).join(', ')} WHERE id = ? AND school_id = ?`,
