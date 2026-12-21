@@ -3,7 +3,8 @@ const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const db = require('./db');
 const { EMAIL, DATE, text, clean, wrap } = require('./utils/helpers');
-const { authenticate } = require('./middleware/auth');
+const { authenticate, isSupportedRole } = require('./middleware/auth');
+const { authorizeApiRoute } = require('./middleware/authorization');
 
 const router = express.Router();
 
@@ -31,9 +32,19 @@ router.post('/auth/login', wrap(async (req, res) => {
   if (!account || !(await bcrypt.compare(password, account.password))) {
     return res.status(401).json({ message: 'Email या password गलत है' });
   }
+  if (!isSupportedRole(account.role)) {
+    return res.status(401).json({ message: 'Email या password गलत है' });
+  }
 
   const token = jwt.sign(
-    { id: account.id, name: account.name, email: account.email, role: account.role || 'admin', school_id: account.school_id || 1 },
+    {
+      id: account.id,
+      name: account.name,
+      email: account.email,
+      role: account.role,
+      school_id: account.school_id || 1,
+      linked_entity_id: account.linked_entity_id || null,
+    },
     process.env.JWT_SECRET,
     { expiresIn: '1d' }
   );
@@ -43,7 +54,7 @@ router.post('/auth/login', wrap(async (req, res) => {
       id: account.id,
       name: account.name,
       email: account.email,
-      role: account.role || 'admin',
+      role: account.role,
       school_id: account.school_id || 1,
     },
   });
@@ -51,6 +62,7 @@ router.post('/auth/login', wrap(async (req, res) => {
 
 /* ---------- Protected Routes ---------- */
 router.use(authenticate);
+router.use(authorizeApiRoute(db));
 
 router.get('/school', wrap(async (req, res) => {
   const [[school]] = await db.query('SELECT * FROM schools WHERE id = ?', [req.schoolId]);
